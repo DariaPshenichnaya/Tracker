@@ -1,0 +1,97 @@
+import XCTest
+
+@MainActor
+final class TrackerUITests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private func launch(onboarding: Bool = false) {
+        app.launchArguments = ["-hasCompletedOnboarding", onboarding ? "NO" : "YES"]
+        app.launch()
+    }
+
+    func testOnboardingPagesAndNextLaunch() {
+        launch(onboarding: true)
+        let first = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Отслеживайте'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        app.swipeLeft()
+        let second = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Даже если'")).firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 3))
+        app.swipeRight()
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        app.buttons["Вот это технологии!"].tap()
+        XCTAssertTrue(app.buttons["Добавить трекер"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Что будем отслеживать?"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Статистика"].tap()
+        XCTAssertFalse(app.buttons["Добавить трекер"].exists)
+        app.tabBars.buttons["Трекеры"].tap()
+        XCTAssertTrue(app.buttons["Добавить трекер"].exists)
+    }
+
+    func testKeyboardValidationAndCancel() {
+        launch()
+        app.buttons["Добавить трекер"].tap()
+        let field = app.textFields["habitName"]
+        let create = app.buttons["Создать"]
+        XCTAssertFalse(create.isEnabled)
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 3))
+        field.typeText(String(repeating: "a", count: 38))
+        XCTAssertFalse(app.staticTexts["Ограничение 38 символов"].exists)
+        field.typeText("b")
+        XCTAssertTrue(app.staticTexts["Ограничение 38 символов"].exists)
+        XCTAssertFalse(create.isEnabled)
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY)
+        XCTAssertLessThanOrEqual(create.frame.maxY, keyboard.frame.minY)
+        XCTAssertTrue(app.buttons["schedule"].isHittable)
+        field.typeText("\n")
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 3))
+        app.buttons["Отменить"].tap()
+        XCTAssertTrue(app.staticTexts["Что будем отслеживать?"].waitForExistence(timeout: 3))
+    }
+
+    func testCreateDailyHabitToggleAndSearch() {
+        launch()
+        app.buttons["Добавить трекер"].tap()
+        let field = app.textFields["habitName"]
+        field.tap()
+        field.typeText("Run")
+        XCTAssertFalse(app.buttons["Создать"].isEnabled)
+        app.buttons["schedule"].tap()
+        let switches = app.tables.switches
+        XCTAssertTrue(switches.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertEqual(switches.count, 7)
+        for index in 0..<7 {
+            let toggle = switches.element(boundBy: index)
+            if !toggle.isHittable { app.tables.firstMatch.swipeUp() }
+            toggle.tap()
+        }
+        app.buttons["Готово"].tap()
+        let schedule = app.buttons["schedule"]
+        XCTAssertTrue(schedule.waitForExistence(timeout: 3))
+        XCTAssertTrue(schedule.label.contains("Каждый день"))
+        schedule.tap()
+        XCTAssertEqual(switches.firstMatch.value as? String, "1")
+        app.buttons["Готово"].tap()
+        app.buttons["Создать"].tap()
+        XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["0 дней"].exists)
+        app.buttons["Отметить выполнение"].tap()
+        XCTAssertTrue(app.staticTexts["1 день"].waitForExistence(timeout: 3))
+        app.buttons["Снять отметку"].tap()
+        XCTAssertTrue(app.staticTexts["0 дней"].waitForExistence(timeout: 3))
+        let search = app.textFields["trackerSearch"]
+        search.tap()
+        search.typeText("xyz")
+        XCTAssertTrue(app.staticTexts["Ничего не найдено"].exists)
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "run\n")
+        XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 3))
+    }
+}
