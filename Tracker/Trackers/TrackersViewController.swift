@@ -1,6 +1,16 @@
+//
+//  TrackersViewController.swift
+//  Tracker
+//
+//  Created by Daria Pshenichnaya on 24.12.2026.
+//
+
 import UIKit
 
 final class TrackersViewController: UIViewController {
+
+    // MARK: - Properties
+
     private(set) var categories: [TrackerCategory] = []
     private(set) var completedTrackers: [TrackerRecord] = []
     private(set) var visibleCategories: [TrackerCategory] = []
@@ -9,12 +19,16 @@ final class TrackersViewController: UIViewController {
     private let calendar = Calendar.autoupdatingCurrent
     private(set) var currentDate = Date()
 
+    // MARK: - UI Elements
+
     private let datePicker = UIDatePicker()
     private let searchField = UISearchTextField()
     private let emptyImage = UIImageView()
     private let emptyLabel = UILabel()
     private let emptyView = UIStackView()
     private let collectionView = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewFlowLayout())
+
+    // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -26,6 +40,8 @@ final class TrackersViewController: UIViewController {
             self, selector: #selector(refreshList), name: UIApplication.significantTimeChangeNotification, object: nil
         )
     }
+
+    // MARK: - Setup
 
     private func configureNavigation() {
         navigationItem.leftBarButtonItem = UIBarButtonItem(
@@ -43,7 +59,7 @@ final class TrackersViewController: UIViewController {
 
     private func configureList() {
         let heading = UILabel()
-        heading.text = "Трекеры"
+        heading.text = String(localized: "tabBar.trackers")
         heading.font = .systemFont(ofSize: 34, weight: .bold)
         heading.textColor = .trackerText
         heading.accessibilityTraits = .header
@@ -59,11 +75,11 @@ final class TrackersViewController: UIViewController {
         collectionView.delegate = self
         collectionView.alwaysBounceVertical = true
         collectionView.keyboardDismissMode = .onDrag
-        collectionView.register(TrackerCell.self, forCellWithReuseIdentifier: TrackerCell.identifier)
+        collectionView.register(TrackerCell.self, forCellWithReuseIdentifier: TrackerCell.reuseIdentifier)
         collectionView.register(
-            CategoryHeader.self,
+            CategoryHeaderView.self,
             forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
-            withReuseIdentifier: CategoryHeader.identifier
+            withReuseIdentifier: CategoryHeaderView.reuseIdentifier
         )
         emptyLabel.textColor = .trackerText
         emptyLabel.font = .systemFont(ofSize: 12, weight: .medium)
@@ -95,6 +111,8 @@ final class TrackersViewController: UIViewController {
         ])
     }
 
+    // MARK: - Habits and Filtering
+
     @objc private func createHabit() {
         searchField.resignFirstResponder()
         let editor = NewHabitViewController()
@@ -104,7 +122,7 @@ final class TrackersViewController: UIViewController {
         present(editor, animated: true)
     }
 
-    func addHabit(name: String, schedule: Set<WeekDay>) {
+    func addHabit(name: String, schedule: Set<Weekday>) {
         let styles: [(emoji: String, color: UIColor)] = [
             ("❤️", .trackerRed), ("🌿", .trackerBlue), ("⭐️", .systemIndigo), ("☀️", .systemTeal)
         ]
@@ -130,7 +148,7 @@ final class TrackersViewController: UIViewController {
     }
 
     @objc private func refreshList() {
-        guard let day = WeekDay(rawValue: calendar.component(.weekday, from: currentDate)) else { return }
+        guard let day = Weekday(rawValue: calendar.component(.weekday, from: currentDate)) else { return }
         let search = searchField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         visibleCategories = categories.compactMap { $0.filtered(for: day, search: search) }
         emptyView.isHidden = !visibleCategories.isEmpty
@@ -138,6 +156,8 @@ final class TrackersViewController: UIViewController {
         emptyLabel.text = search.isEmpty ? "Что будем отслеживать?" : "Ничего не найдено"
         collectionView.reloadData()
     }
+
+    // MARK: - Completion
 
     private var canComplete: Bool {
         currentDate <= calendar.startOfDay(for: Date())
@@ -161,11 +181,15 @@ final class TrackersViewController: UIViewController {
     }
 }
 
+// MARK: - UITextFieldDelegate
+
 extension TrackersViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         textField.resignFirstResponder()
     }
 }
+
+// MARK: - UICollectionViewDataSource
 
 extension TrackersViewController: UICollectionViewDataSource {
     func numberOfSections(in collectionView: UICollectionView) -> Int {
@@ -178,17 +202,18 @@ extension TrackersViewController: UICollectionViewDataSource {
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         guard let cell = collectionView.dequeueReusableCell(
-            withReuseIdentifier: TrackerCell.identifier, for: indexPath
+            withReuseIdentifier: TrackerCell.reuseIdentifier,
+            for: indexPath
         ) as? TrackerCell else { return UICollectionViewCell() }
 
         let tracker = visibleCategories[indexPath.section].trackers[indexPath.item]
         cell.configure(
             tracker: tracker,
             count: completionCount(for: tracker.id),
-            completed: completedTrackerIDs.contains(tracker.id),
+            isCompleted: completedTrackerIDs.contains(tracker.id),
             canComplete: canComplete
         )
-        cell.onToggle = { [weak self, weak cell] in
+        cell.onCompletionToggle = { [weak self, weak cell] in
             guard let self, let cell, let index = self.collectionView.indexPath(for: cell) else { return }
             self.toggleCompletion(for: tracker.id)
             self.collectionView.reconfigureItems(at: [index])
@@ -202,12 +227,16 @@ extension TrackersViewController: UICollectionViewDataSource {
         at indexPath: IndexPath
     ) -> UICollectionReusableView {
         guard let header = collectionView.dequeueReusableSupplementaryView(
-            ofKind: kind, withReuseIdentifier: CategoryHeader.identifier, for: indexPath
-        ) as? CategoryHeader else { return UICollectionReusableView() }
+            ofKind: kind,
+            withReuseIdentifier: CategoryHeaderView.reuseIdentifier,
+            for: indexPath
+        ) as? CategoryHeaderView else { return UICollectionReusableView() }
         header.titleLabel.text = visibleCategories[indexPath.section].title
         return header
     }
 }
+
+// MARK: - UICollectionViewDelegateFlowLayout
 
 extension TrackersViewController: UICollectionViewDelegateFlowLayout {
     func collectionView(

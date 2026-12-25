@@ -1,19 +1,31 @@
+//
+//  ScheduleViewController.swift
+//  Tracker
+//
+//  Created by Daria Pshenichnaya on 24.12.2026.
+//
+
 import UIKit
 
 final class ScheduleViewController: UIViewController {
-    var onDone: ((Set<WeekDay>) -> Void)?
 
-    private var selectedDays: Set<WeekDay>
+    var onDone: ((Set<Weekday>) -> Void)?
+
+    private var selectedDays: Set<Weekday>
     private let tableView = UITableView()
     private let rowHeight: CGFloat = 75
 
-    init(selectedDays: Set<WeekDay>) {
+    // MARK: - Initialization
+
+    init(selectedDays: Set<Weekday>) {
         self.selectedDays = selectedDays
         super.init(nibName: nil, bundle: nil)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -30,14 +42,14 @@ final class ScheduleViewController: UIViewController {
         tableView.separatorInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
         tableView.allowsSelection = false
         tableView.alwaysBounceVertical = false
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "WeekDay")
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Weekday")
 
         for item in [heading, tableView, done] {
             item.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(item)
         }
         let safeArea = view.safeAreaLayoutGuide
-        let fullHeight = tableView.heightAnchor.constraint(equalToConstant: rowHeight * CGFloat(WeekDay.allCases.count))
+        let fullHeight = tableView.heightAnchor.constraint(equalToConstant: rowHeight * CGFloat(Weekday.allCases.count))
         fullHeight.priority = .defaultHigh
         NSLayoutConstraint.activate([
             heading.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 26),
@@ -59,14 +71,16 @@ final class ScheduleViewController: UIViewController {
     }
 }
 
+// MARK: - UITableViewDataSource
+
 extension ScheduleViewController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        WeekDay.allCases.count
+        Weekday.allCases.count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "WeekDay", for: indexPath)
-        let day = WeekDay.allCases[indexPath.row]
+        let cell = tableView.dequeueReusableCell(withIdentifier: "Weekday", for: indexPath)
+        let day = Weekday.allCases[indexPath.row]
         var content = cell.defaultContentConfiguration()
         content.text = day.title
         content.textProperties.color = .trackerText

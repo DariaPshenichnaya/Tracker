@@ -1,6 +1,13 @@
+//
+//  Weekday.swift
+//  Tracker
+//
+//  Created by Daria Pshenichnaya on 24.12.2026.
+//
+
 import Foundation
 
-enum WeekDay: Int, CaseIterable {
+enum Weekday: Int, CaseIterable {
     case monday = 2, tuesday, wednesday, thursday, friday, saturday, sunday = 1
 
     var title: String {
@@ -27,8 +34,11 @@ enum WeekDay: Int, CaseIterable {
         }
     }
 
-    static func summary(for days: Set<WeekDay>) -> String {
+    static func summary(for days: Set<Weekday>) -> String {
         if days.count == allCases.count { return "Каждый день" }
-        return allCases.filter(days.contains).map(\.shortTitle).joined(separator: ", ")
+        return allCases
+            .filter(days.contains)
+            .map(\.shortTitle)
+            .joined(separator: ", ")
     }
 }

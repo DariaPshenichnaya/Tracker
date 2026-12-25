@@ -1,166 +1,301 @@
+//
+//  NewHabitViewController.swift
+//  Tracker
+//
+//  Created by Daria Pshenichnaya on 24.12.2026.
+//
+
 import UIKit
 
 final class NewHabitViewController: UIViewController {
-    var onCreate: ((String, Set<WeekDay>) -> Void)?
 
-    private let content = UIStackView()
-    private let nameField = UITextField()
-    private let errorLabel = UILabel()
-    private let scheduleButton = UIButton(type: .custom)
+    // MARK: - Constants
+
+    private enum Constants {
+        static let maxNameLength = 38
+        static let horizontalInset: CGFloat = 16
+        static let buttonHorizontalInset: CGFloat = 20
+        static let topInset: CGFloat = 26
+        static let scrollViewSpacing: CGFloat = 12
+        static let contentBottomInset: CGFloat = 8
+        static let buttonBottomInset: CGFloat = 16
+        static let cornerRadius: CGFloat = 16
+        static let fieldHeight: CGFloat = 75
+        static let fontSize: CGFloat = 17
+        static let contentSpacing: CGFloat = 24
+        static let errorSpacing: CGFloat = 8
+        static let buttonSpacing: CGFloat = 8
+        static let separatorHeight: CGFloat = 0.5
+        static let chevronInset: CGFloat = 6
+    }
+
+    // MARK: - Properties
+
+    var onCreate: ((String, Set<Weekday>) -> Void)?
+
+    private var schedule: Set<Weekday> = []
+    private var trimmedName: String {
+        nameTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    // MARK: - UI Elements
+
+    private let titleLabel = UILabel.formHeading("Новая привычка")
+
+    private let scrollView: UIScrollView = {
+        let scrollView = UIScrollView()
+        scrollView.keyboardDismissMode = .interactive
+        return scrollView
+    }()
+
+    private let contentStackView: UIStackView = {
+        let stackView = UIStackView()
+        stackView.axis = .vertical
+        stackView.spacing = Constants.contentSpacing
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        return stackView
+    }()
+
+    private let nameTextField: UITextField = {
+        let textField = UITextField()
+        textField.placeholder = "Введите название трекера"
+        textField.accessibilityIdentifier = "habitName"
+        textField.textColor = .trackerText
+        textField.backgroundColor = .trackerField
+        textField.font = .systemFont(ofSize: Constants.fontSize)
+        textField.layer.cornerRadius = Constants.cornerRadius
+        textField.leftView = UIView(
+            frame: CGRect(x: 0, y: 0, width: Constants.horizontalInset, height: 1)
+        )
+        textField.leftViewMode = .always
+        textField.clearButtonMode = .whileEditing
+        textField.returnKeyType = .done
+        return textField
+    }()
+
+    private let errorLabel: UILabel = {
+        let label = UILabel()
+        label.text = "Ограничение \(Constants.maxNameLength) символов"
+        label.textAlignment = .center
+        label.font = .systemFont(ofSize: Constants.fontSize)
+        label.textColor = .trackerRed
+        label.isHidden = true
+        return label
+    }()
+
+    private let categoryButton: UIButton = {
+        let button = NewHabitViewController.makeSettingsButton(title: "Категория")
+        button.isEnabled = false
+        return button
+    }()
+
+    private let scheduleButton: UIButton = {
+        let button = NewHabitViewController.makeSettingsButton(title: "Расписание")
+        button.accessibilityIdentifier = "schedule"
+        button.titleLabel?.numberOfLines = 2
+        return button
+    }()
+
+    private let cancelButton: UIButton = {
+        let button = UIButton.primary(title: "Отменить")
+        button.backgroundColor = .clear
+        button.layer.borderWidth = 1
+        button.layer.borderColor = UIColor.trackerRed.cgColor
+        button.setTitleColor(.trackerRed, for: .normal)
+        return button
+    }()
+
     private let createButton = UIButton.primary(title: "Создать")
-    private var schedule: Set<WeekDay> = []
-    private let maxNameLength = 38
+    private lazy var actionsStackView = makeActionsStackView()
+
+    // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .trackerBackground
-        let heading = UILabel.formHeading("Новая привычка")
-        let scroll = UIScrollView()
-        scroll.keyboardDismissMode = .interactive
-        let tap = UITapGestureRecognizer(target: self, action: #selector(hideKeyboard))
-        tap.cancelsTouchesInView = false
-        scroll.addGestureRecognizer(tap)
 
-        configureNameField()
-        content.addArrangedSubview(nameField)
-        content.addArrangedSubview(errorLabel)
-        content.addArrangedSubview(makeSettings())
-        content.axis = .vertical
-        content.spacing = 24
-        let actions = makeActions()
-
-        for item in [heading, scroll, actions] {
-            item.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(item)
-        }
-        content.translatesAutoresizingMaskIntoConstraints = false
-        scroll.addSubview(content)
-        let safeArea = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
-            heading.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 26),
-            heading.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            scroll.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 12),
-            scroll.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: actions.topAnchor, constant: -12),
-            content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 26),
-            content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 16),
-            content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -16),
-            content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -8),
-            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32),
-            actions.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 20),
-            actions.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -20),
-            actions.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -16)
-        ])
+        setupUI()
+        setupConstraints()
+        setupActions()
+        setupGestureRecognizers()
         validateForm()
     }
 
-    private func configureNameField() {
-        nameField.placeholder = "Введите название трекера"
-        nameField.accessibilityIdentifier = "habitName"
-        nameField.textColor = .trackerText
-        nameField.backgroundColor = .trackerField
-        nameField.font = .systemFont(ofSize: 17)
-        nameField.layer.cornerRadius = 16
-        nameField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 16, height: 1))
-        nameField.leftViewMode = .always
-        nameField.clearButtonMode = .whileEditing
-        nameField.returnKeyType = .done
-        nameField.heightAnchor.constraint(equalToConstant: 75).isActive = true
-        nameField.addTarget(self, action: #selector(validateForm), for: .editingChanged)
-        nameField.addTarget(self, action: #selector(hideKeyboard), for: .editingDidEndOnExit)
+    // MARK: - Setup
 
-        errorLabel.text = "Ограничение \(maxNameLength) символов"
-        errorLabel.textAlignment = .center
-        errorLabel.font = .systemFont(ofSize: 17)
-        errorLabel.textColor = .trackerRed
+    private func setupUI() {
+        view.backgroundColor = .trackerBackground
+        for subview in [titleLabel, scrollView, actionsStackView] {
+            subview.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(subview)
+        }
+
+        scrollView.addSubview(contentStackView)
+        contentStackView.addArrangedSubview(nameTextField)
+        contentStackView.addArrangedSubview(errorLabel)
+        contentStackView.addArrangedSubview(makeSettingsStackView())
     }
 
-    private func makeSettings() -> UIView {
-        let category = UIButton(type: .custom)
-        category.isEnabled = false
-        for (button, title) in [(category, "Категория"), (scheduleButton, "Расписание")] {
-            button.setTitle(title, for: .normal)
-            button.setTitleColor(.trackerText, for: .normal)
-            button.setTitleColor(.trackerText, for: .disabled)
-            button.titleLabel?.font = .systemFont(ofSize: 17)
-            button.contentHorizontalAlignment = .leading
-            button.heightAnchor.constraint(equalToConstant: 75).isActive = true
-            let arrow = UIImageView(image: UIImage(systemName: "chevron.right"))
-            arrow.tintColor = .trackerGray
-            arrow.translatesAutoresizingMaskIntoConstraints = false
-            button.addSubview(arrow)
-            NSLayoutConstraint.activate([
-                arrow.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -6),
-                arrow.centerYAnchor.constraint(equalTo: button.centerYAnchor)
-            ])
-        }
-        scheduleButton.accessibilityIdentifier = "schedule"
-        scheduleButton.titleLabel?.numberOfLines = 2
+    private func setupConstraints() {
+        let safeArea = view.safeAreaLayoutGuide
+        let contentGuide = scrollView.contentLayoutGuide
+
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: Constants.topInset),
+            titleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+
+            scrollView.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: Constants.scrollViewSpacing),
+            scrollView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
+            scrollView.bottomAnchor.constraint(
+                equalTo: actionsStackView.topAnchor,
+                constant: -Constants.scrollViewSpacing
+            ),
+
+            contentStackView.topAnchor.constraint(equalTo: contentGuide.topAnchor, constant: Constants.topInset),
+            contentStackView.leadingAnchor.constraint(
+                equalTo: contentGuide.leadingAnchor,
+                constant: Constants.horizontalInset
+            ),
+            contentStackView.trailingAnchor.constraint(
+                equalTo: contentGuide.trailingAnchor,
+                constant: -Constants.horizontalInset
+            ),
+            contentStackView.bottomAnchor.constraint(
+                equalTo: contentGuide.bottomAnchor,
+                constant: -Constants.contentBottomInset
+            ),
+            contentStackView.widthAnchor.constraint(
+                equalTo: scrollView.frameLayoutGuide.widthAnchor,
+                constant: -2 * Constants.horizontalInset
+            ),
+
+            nameTextField.heightAnchor.constraint(equalToConstant: Constants.fieldHeight),
+
+            actionsStackView.leadingAnchor.constraint(
+                equalTo: safeArea.leadingAnchor,
+                constant: Constants.buttonHorizontalInset
+            ),
+            actionsStackView.trailingAnchor.constraint(
+                equalTo: safeArea.trailingAnchor,
+                constant: -Constants.buttonHorizontalInset
+            ),
+            actionsStackView.bottomAnchor.constraint(
+                equalTo: view.keyboardLayoutGuide.topAnchor,
+                constant: -Constants.buttonBottomInset
+            )
+        ])
+    }
+
+    private func setupActions() {
+        nameTextField.addTarget(self, action: #selector(validateForm), for: .editingChanged)
+        nameTextField.addTarget(self, action: #selector(hideKeyboard), for: .editingDidEndOnExit)
         scheduleButton.addTarget(self, action: #selector(showSchedule), for: .touchUpInside)
+        cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        createButton.addTarget(self, action: #selector(createTapped), for: .touchUpInside)
+    }
+
+    private func setupGestureRecognizers() {
+        let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(hideKeyboard))
+        tapGestureRecognizer.cancelsTouchesInView = false
+        scrollView.addGestureRecognizer(tapGestureRecognizer)
+    }
+
+    // MARK: - UI Factories
+
+    private static func makeSettingsButton(title: String) -> UIButton {
+        let button = UIButton(type: .custom)
+        button.setTitle(title, for: .normal)
+        button.setTitleColor(.trackerText, for: .normal)
+        button.setTitleColor(.trackerText, for: .disabled)
+        button.titleLabel?.font = .systemFont(ofSize: Constants.fontSize)
+        button.contentHorizontalAlignment = .leading
+
+        let chevronImageView = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevronImageView.tintColor = .trackerGray
+        chevronImageView.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(chevronImageView)
+
+        NSLayoutConstraint.activate([
+            button.heightAnchor.constraint(equalToConstant: Constants.fieldHeight),
+
+            chevronImageView.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -Constants.chevronInset),
+            chevronImageView.centerYAnchor.constraint(equalTo: button.centerYAnchor)
+        ])
+        return button
+    }
+
+    private func makeSettingsStackView() -> UIStackView {
         let separator = UIView()
         separator.backgroundColor = .trackerGray
-        separator.heightAnchor.constraint(equalToConstant: 0.5).isActive = true
-        let group = UIStackView(arrangedSubviews: [category, separator, scheduleButton])
-        group.axis = .vertical
-        group.isLayoutMarginsRelativeArrangement = true
-        group.directionalLayoutMargins = .init(top: 0, leading: 16, bottom: 0, trailing: 16)
-        group.backgroundColor = .trackerField
-        group.layer.cornerRadius = 16
-        return group
+        separator.heightAnchor.constraint(equalToConstant: Constants.separatorHeight).isActive = true
+
+        let settingsStackView = UIStackView(arrangedSubviews: [categoryButton, separator, scheduleButton])
+        settingsStackView.axis = .vertical
+        settingsStackView.isLayoutMarginsRelativeArrangement = true
+        settingsStackView.directionalLayoutMargins = .init(
+            top: 0,
+            leading: Constants.horizontalInset,
+            bottom: 0,
+            trailing: Constants.horizontalInset
+        )
+        settingsStackView.backgroundColor = .trackerField
+        settingsStackView.layer.cornerRadius = Constants.cornerRadius
+        return settingsStackView
     }
 
-    private func makeActions() -> UIStackView {
-        let cancel = UIButton.primary(title: "Отменить")
-        cancel.backgroundColor = .clear
-        cancel.layer.borderWidth = 1
-        cancel.layer.borderColor = UIColor.trackerRed.cgColor
-        cancel.setTitleColor(.trackerRed, for: .normal)
-        cancel.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
-        createButton.addTarget(self, action: #selector(createTapped), for: .touchUpInside)
-        let actions = UIStackView(arrangedSubviews: [cancel, createButton])
-        actions.distribution = .fillEqually
-        actions.spacing = 8
-        return actions
+    private func makeActionsStackView() -> UIStackView {
+        let actionsStackView = UIStackView(arrangedSubviews: [cancelButton, createButton])
+        actionsStackView.distribution = .fillEqually
+        actionsStackView.spacing = Constants.buttonSpacing
+        return actionsStackView
     }
 
-    @objc private func showSchedule() {
-        hideKeyboard()
-        let editor = ScheduleViewController(selectedDays: schedule)
-        editor.onDone = { [weak self] days in
-            self?.schedule = days
-            self?.updateScheduleTitle()
-            self?.validateForm()
-        }
-        present(editor, animated: true)
-    }
+    // MARK: - Form
 
     private func updateScheduleTitle() {
-        let title = NSMutableAttributedString(string: "Расписание", attributes: [
-            .foregroundColor: UIColor.trackerText, .font: UIFont.systemFont(ofSize: 17)
-        ])
+        let font = UIFont.systemFont(ofSize: Constants.fontSize)
+        let title = NSMutableAttributedString(
+            string: "Расписание",
+            attributes: [.foregroundColor: UIColor.trackerText, .font: font]
+        )
         if !schedule.isEmpty {
-            title.append(NSAttributedString(string: "\n" + WeekDay.summary(for: schedule), attributes: [
-                .foregroundColor: UIColor.trackerGray, .font: UIFont.systemFont(ofSize: 17)
-            ]))
+            let subtitle = NSAttributedString(
+                string: "\n" + Weekday.summary(for: schedule),
+                attributes: [.foregroundColor: UIColor.trackerGray, .font: font]
+            )
+            title.append(subtitle)
         }
         scheduleButton.setAttributedTitle(title, for: .normal)
     }
 
-    private var name: String {
-        nameField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
-
     @objc private func validateForm() {
-        let tooLong = (nameField.text?.count ?? 0) > maxNameLength
-        errorLabel.isHidden = !tooLong
-        content.setCustomSpacing(tooLong ? 8 : 24, after: nameField)
-        createButton.isEnabled = !tooLong && !name.isEmpty && !schedule.isEmpty
+        let isNameTooLong = (nameTextField.text?.count ?? 0) > Constants.maxNameLength
+        errorLabel.isHidden = !isNameTooLong
+        contentStackView.setCustomSpacing(
+            isNameTooLong ? Constants.errorSpacing : Constants.contentSpacing,
+            after: nameTextField
+        )
+
+        createButton.isEnabled = !isNameTooLong && !trimmedName.isEmpty && !schedule.isEmpty
         createButton.backgroundColor = createButton.isEnabled ? .trackerText : .trackerGray
     }
 
+    // MARK: - Actions
+
+    @objc private func showSchedule() {
+        hideKeyboard()
+
+        let scheduleViewController = ScheduleViewController(selectedDays: schedule)
+        scheduleViewController.onDone = { [weak self] days in
+            self?.schedule = days
+            self?.updateScheduleTitle()
+            self?.validateForm()
+        }
+        present(scheduleViewController, animated: true)
+    }
+
     @objc private func hideKeyboard() {
-        nameField.resignFirstResponder()
+        nameTextField.resignFirstResponder()
     }
 
     @objc private func cancelTapped() {
@@ -169,7 +304,7 @@ final class NewHabitViewController: UIViewController {
 
     @objc private func createTapped() {
         guard createButton.isEnabled else { return }
-        onCreate?(name, schedule)
+        onCreate?(trimmedName, schedule)
         dismiss(animated: true)
     }
 }
