@@ -9,14 +9,20 @@ import XCTest
 @testable import Tracker
 
 @MainActor
-func makeSUT() -> TrackersViewController {
-    let controller = TrackersViewController()
+func makeSUT(database: TrackerDatabase = TrackerDatabase(inMemory: true)) -> TrackersViewController {
+    let controller = TrackersViewController(database: database)
     controller.loadViewIfNeeded()
     return controller
 }
 
 @MainActor
-func addDailyHabit(to controller: TrackersViewController, name: String = "Прогулка") throws -> UUID {
-    controller.addHabit(name: name, schedule: Set(Weekday.allCases))
+@discardableResult
+func addHabit(
+    to controller: TrackersViewController,
+    name: String = "Прогулка",
+    schedule: Set<Weekday> = Set(Weekday.allCases)
+) throws -> UUID {
+    let tracker = Tracker(id: UUID(), name: name, color: .trackerRed, emoji: "🌿", schedule: schedule)
+    try controller.addHabit(tracker)
     return try XCTUnwrap(controller.categories.first?.trackers.last?.id)
 }

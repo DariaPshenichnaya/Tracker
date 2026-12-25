@@ -9,6 +9,7 @@ final class TrackerUITests: XCTestCase {
     }
 
     private func launch(onboarding: Bool = false) {
+        app.launchEnvironment["TRACKER_UI_TEST_STORE"] = UUID().uuidString
         app.launchArguments = ["-hasCompletedOnboarding", onboarding ? "NO" : "YES"]
         app.launch()
     }
@@ -80,11 +81,17 @@ final class TrackerUITests: XCTestCase {
         schedule.tap()
         XCTAssertEqual(switches.firstMatch.value as? String, "1")
         app.buttons["Готово"].tap()
+        selectHabitStyle()
         app.buttons["Создать"].tap()
         XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.staticTexts["0 дней"].exists)
         app.buttons["Отметить выполнение"].tap()
         XCTAssertTrue(app.staticTexts["1 день"].waitForExistence(timeout: 3))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["❤️"].exists)
+        XCTAssertTrue(app.staticTexts["1 день"].exists)
         app.buttons["Снять отметку"].tap()
         XCTAssertTrue(app.staticTexts["0 дней"].waitForExistence(timeout: 3))
         let search = app.textFields["trackerSearch"]
@@ -93,5 +100,30 @@ final class TrackerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ничего не найдено"].exists)
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "run\n")
         XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 3))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["0 дней"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Отметить выполнение"].exists)
+    }
+
+    private func selectHabitStyle() {
+        let create = app.buttons["Создать"]
+        XCTAssertFalse(create.isEnabled)
+        let smile = app.cells["🙂"]
+        let heart = app.cells["❤️"]
+        smile.tap()
+        XCTAssertFalse(create.isEnabled)
+        heart.tap()
+        XCTAssertFalse(smile.isSelected)
+        XCTAssertTrue(heart.isSelected)
+
+        let red = app.cells["Красный"]
+        let green = app.cells["Зелёный"]
+        if !green.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        red.tap()
+        green.tap()
+        XCTAssertFalse(red.isSelected)
+        XCTAssertTrue(green.isSelected)
+        XCTAssertTrue(create.isEnabled)
     }
 }

@@ -11,6 +11,7 @@ final class TrackersViewController: UIViewController {
 
     // MARK: - Properties
 
+    private let database: TrackerDatabase
     private(set) var categories: [TrackerCategory] = []
     private(set) var completedTrackers: [TrackerRecord] = []
     private(set) var visibleCategories: [TrackerCategory] = []
@@ -30,12 +31,38 @@ final class TrackersViewController: UIViewController {
 
     // MARK: - Lifecycle
 
+    init(database: TrackerDatabase = .shared) {
+        self.database = database
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .trackerBackground
         configureNavigation()
         configureList()
-        selectDate(datePicker.date)
+        do {
+            try database.fetchData()
+        } catch {
+            emptyLabel.text = "Не удалось загрузить трекеры"
+            navigationItem.leftBarButtonItem?.isEnabled = false
+            searchField.isEnabled = false
+            datePicker.isEnabled = false
+            return
+        }
+
+        database.trackerStore.onChange = { [weak self] in
+            guard let self else { return }
+            self.categories = self.database.trackerStore.categories
+            self.refreshList()
+        }
+        database.recordStore.onChange = { [weak self] in self?.reloadRecords() }
+        categories = database.trackerStore.categories
+        currentDate = datePicker.date
+        reloadRecords()
         NotificationCenter.default.addObserver(
             self, selector: #selector(refreshList), name: UIApplication.significantTimeChangeNotification, object: nil
         )
@@ -115,24 +142,19 @@ final class TrackersViewController: UIViewController {
 
     @objc private func createHabit() {
         searchField.resignFirstResponder()
-        let editor = NewHabitViewController()
-        editor.onCreate = { [weak self] name, schedule in
-            self?.addHabit(name: name, schedule: schedule)
+        let newHabitViewController = NewHabitViewController()
+        newHabitViewController.onCreate = { [weak self] tracker in
+            try self?.addHabit(tracker)
         }
-        present(editor, animated: true)
+        present(newHabitViewController, animated: true)
     }
 
-    func addHabit(name: String, schedule: Set<Weekday>) {
-        let styles: [(emoji: String, color: UIColor)] = [
-            ("❤️", .trackerRed), ("🌿", .trackerBlue), ("⭐️", .systemIndigo), ("☀️", .systemTeal)
-        ]
-        let category = categories.first ?? TrackerCategory(title: "Важное", trackers: [])
-        let style = styles[category.trackers.count % styles.count]
-        let habit = Tracker(id: UUID(), name: name, color: style.color, emoji: style.emoji, schedule: schedule)
-        let updated = TrackerCategory(title: category.title, trackers: category.trackers + [habit])
-        categories = [updated] + categories.dropFirst()
-        searchField.text = nil
-        refreshList()
+    func addHabit(_ tracker: Tracker) throws {
+        try database.trackerStore.add(tracker, categoryTitle: "Важное")
+        if searchField.hasText {
+            searchField.text = nil
+            refreshList()
+        }
     }
 
     @objc private func dateChanged() {
@@ -163,16 +185,20 @@ final class TrackersViewController: UIViewController {
         currentDate <= calendar.startOfDay(for: Date())
     }
 
+    private func reloadRecords() {
+        completedTrackers = database.recordStore.records
+        completionCounts = completedTrackers.reduce(into: [:]) { counts, record in
+            counts[record.trackerID, default: 0] += 1
+        }
+        selectDate(currentDate)
+    }
+
     func toggleCompletion(for id: UUID) {
         guard canComplete else { return }
-        let record = TrackerRecord(trackerID: id, date: currentDate)
-        if completedTrackerIDs.remove(id) != nil {
-            completedTrackers.removeAll { $0 == record }
-            completionCounts[id, default: 0] -= 1
-        } else {
-            completedTrackerIDs.insert(id)
-            completedTrackers.append(record)
-            completionCounts[id, default: 0] += 1
+        do {
+            try database.recordStore.toggle(TrackerRecord(trackerID: id, date: currentDate))
+        } catch {
+            showStorageError("Не удалось изменить отметку")
         }
     }
 
@@ -213,10 +239,8 @@ extension TrackersViewController: UICollectionViewDataSource {
             isCompleted: completedTrackerIDs.contains(tracker.id),
             canComplete: canComplete
         )
-        cell.onCompletionToggle = { [weak self, weak cell] in
-            guard let self, let cell, let index = self.collectionView.indexPath(for: cell) else { return }
-            self.toggleCompletion(for: tracker.id)
-            self.collectionView.reconfigureItems(at: [index])
+        cell.onCompletionToggle = { [weak self] in
+            self?.toggleCompletion(for: tracker.id)
         }
         return cell
     }
