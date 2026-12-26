@@ -12,7 +12,6 @@ final class NewHabitViewController: UIViewController {
     // MARK: - Constants
 
     private enum Constants {
-        static let maxNameLength = 38
         static let horizontalInset: CGFloat = 16
         static let buttonHorizontalInset: CGFloat = 20
         static let topInset: CGFloat = 26
@@ -31,12 +30,7 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - Properties
 
-    var onCreate: ((Tracker) throws -> Void)?
-
-    private var schedule: Set<Weekday> = []
-    private var trimmedName: String {
-        nameTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
+    private let viewModel: NewHabitViewModel
 
     // MARK: - UI Elements
 
@@ -76,7 +70,7 @@ final class NewHabitViewController: UIViewController {
 
     private let errorLabel: UILabel = {
         let label = UILabel()
-        label.text = "Ограничение \(Constants.maxNameLength) символов"
+        label.text = "Ограничение \(NewHabitViewModel.maxNameLength) символов"
         label.textAlignment = .center
         label.font = .systemFont(ofSize: Constants.fontSize)
         label.textColor = .trackerRed
@@ -86,7 +80,11 @@ final class NewHabitViewController: UIViewController {
 
     private let categoryButton: UIButton = {
         let button = NewHabitViewController.makeSettingsButton(title: "Категория")
-        button.isEnabled = false
+        button.accessibilityIdentifier = "category"
+        button.titleLabel?.numberOfLines = 2
+        button.titleLabel?.lineBreakMode = .byTruncatingTail
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.titleLabel?.minimumScaleFactor = 0.75
         return button
     }()
 
@@ -111,6 +109,14 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - Lifecycle
 
+    init(viewModel: NewHabitViewModel) {
+        self.viewModel = viewModel
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -118,7 +124,7 @@ final class NewHabitViewController: UIViewController {
         setupConstraints()
         setupActions()
         setupGestureRecognizers()
-        validateForm()
+        renderForm()
     }
 
     // MARK: - Setup
@@ -191,8 +197,13 @@ final class NewHabitViewController: UIViewController {
     }
 
     private func setupActions() {
-        stylePicker.onSelectionChange = { [weak self] in self?.validateForm() }
-        nameTextField.addTarget(self, action: #selector(validateForm), for: .editingChanged)
+        categoryButton.addTarget(self, action: #selector(showCategories), for: .touchUpInside)
+        viewModel.onFormChange = { [weak self] in self?.renderForm() }
+        stylePicker.onSelectionChange = { [weak self] in
+            guard let self else { return }
+            self.viewModel.updateStyle(emoji: self.stylePicker.emoji, color: self.stylePicker.color)
+        }
+        nameTextField.addTarget(self, action: #selector(nameChanged), for: .editingChanged)
         nameTextField.addTarget(self, action: #selector(hideKeyboard), for: .editingDidEndOnExit)
         scheduleButton.addTarget(self, action: #selector(showSchedule), for: .touchUpInside)
         cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
@@ -208,10 +219,9 @@ final class NewHabitViewController: UIViewController {
     // MARK: - UI Factories
 
     private static func makeSettingsButton(title: String) -> UIButton {
-        let button = UIButton(type: .custom)
+        let button = SettingsButton(type: .custom)
         button.setTitle(title, for: .normal)
         button.setTitleColor(.trackerText, for: .normal)
-        button.setTitleColor(.trackerText, for: .disabled)
         button.titleLabel?.font = .systemFont(ofSize: Constants.fontSize)
         button.contentHorizontalAlignment = .leading
 
@@ -257,46 +267,51 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - Form
 
-    private func updateScheduleTitle() {
+    private func updateTitle(_ heading: String, subtitle: String?, for button: UIButton) {
         let font = UIFont.systemFont(ofSize: Constants.fontSize)
         let title = NSMutableAttributedString(
-            string: "Расписание",
+            string: heading,
             attributes: [.foregroundColor: UIColor.trackerText, .font: font]
         )
-        if !schedule.isEmpty {
-            let subtitle = NSAttributedString(
-                string: "\n" + Weekday.summary(for: schedule),
+        if let subtitle {
+            let detail = NSAttributedString(
+                string: "\n" + subtitle,
                 attributes: [.foregroundColor: UIColor.trackerGray, .font: font]
             )
-            title.append(subtitle)
+            title.append(detail)
         }
-        scheduleButton.setAttributedTitle(title, for: .normal)
+        button.setAttributedTitle(title, for: .normal)
     }
 
-    @objc private func validateForm() {
-        let isNameTooLong = (nameTextField.text?.count ?? 0) > Constants.maxNameLength
+    @objc private func nameChanged() {
+        viewModel.updateName(nameTextField.text ?? "")
+    }
+
+    private func renderForm() {
+        updateTitle("Категория", subtitle: viewModel.categoryTitle, for: categoryButton)
+        updateTitle("Расписание", subtitle: viewModel.scheduleTitle, for: scheduleButton)
+        let isNameTooLong = viewModel.isNameTooLong
         errorLabel.isHidden = !isNameTooLong
         contentStackView.setCustomSpacing(
             isNameTooLong ? Constants.errorSpacing : Constants.contentSpacing,
             after: nameTextField
         )
 
-        createButton.isEnabled = !isNameTooLong && !trimmedName.isEmpty && !schedule.isEmpty
-            && stylePicker.emoji != nil && stylePicker.color != nil
+        createButton.isEnabled = viewModel.canCreate
         createButton.backgroundColor = createButton.isEnabled ? .trackerText : .trackerGray
     }
 
     // MARK: - Actions
 
+    @objc private func showCategories() {
+        hideKeyboard()
+        present(CategoriesViewController(viewModel: viewModel.categoriesViewModel), animated: true)
+    }
+
     @objc private func showSchedule() {
         hideKeyboard()
 
-        let scheduleViewController = ScheduleViewController(selectedDays: schedule)
-        scheduleViewController.onDone = { [weak self] days in
-            self?.schedule = days
-            self?.updateScheduleTitle()
-            self?.validateForm()
-        }
+        let scheduleViewController = ScheduleViewController(viewModel: viewModel.makeScheduleViewModel())
         present(scheduleViewController, animated: true)
     }
 
@@ -309,14 +324,19 @@ final class NewHabitViewController: UIViewController {
     }
 
     @objc private func createTapped() {
-        guard createButton.isEnabled, let emoji = stylePicker.emoji, let color = stylePicker.color,
-              let onCreate else { return }
-        let tracker = Tracker(id: UUID(), name: trimmedName, color: color, emoji: emoji, schedule: schedule)
         do {
-            try onCreate(tracker)
-            dismiss(animated: true)
+            if try viewModel.create() { dismiss(animated: true) }
         } catch {
             showStorageError("Не удалось сохранить привычку")
         }
+    }
+}
+
+private final class SettingsButton: UIButton {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let titleLabel else { return }
+        // Оставляем место для стрелки справа от подзаголовка.
+        titleLabel.frame.size.width = max(0, bounds.width - 28)
     }
 }

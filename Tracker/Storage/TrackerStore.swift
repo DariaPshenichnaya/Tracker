@@ -23,6 +23,10 @@ final class TrackerStore: NSObject, NSFetchedResultsControllerDelegate {
         )
         super.init()
         controller.delegate = self
+        categoryStore.onRename = { [weak self] in
+            try self?.fetchTrackers()
+            self?.onChange?()
+        }
     }
 
     var categories: [TrackerCategory] {
