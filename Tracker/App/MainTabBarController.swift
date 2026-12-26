@@ -9,6 +9,8 @@ import UIKit
 
 final class MainTabBarController: UITabBarController {
 
+    private let viewModel = MainTabBarViewModel()
+
     // MARK: - Lifecycle
 
     override func viewDidLoad() {
@@ -32,23 +34,22 @@ final class MainTabBarController: UITabBarController {
     }
 
     private func setupViewControllers() {
-        let trackersNavigationController = UINavigationController(
-            rootViewController: TrackersViewController()
-        )
-        trackersNavigationController.tabBarItem = UITabBarItem(
-            title: String(localized: "tabBar.trackers"),
-            image: UIImage(resource: .tabTrackers),
-            tag: 0
-        )
-
-        let statisticsViewController = UIViewController()
-        statisticsViewController.view.backgroundColor = .trackerBackground
-        statisticsViewController.tabBarItem = UITabBarItem(
-            title: String(localized: "tabBar.statistics"),
-            image: UIImage(resource: .tabStatistics),
-            tag: 1
-        )
-
-        viewControllers = [trackersNavigationController, statisticsViewController]
+        viewControllers = viewModel.tabs.enumerated().map { index, tab in
+            let tabViewController: UIViewController
+            let image: UIImage
+            switch tab {
+            case .trackers:
+                let trackersViewController = TrackersViewController()
+                let trackersNavigationController = UINavigationController(rootViewController: trackersViewController)
+                trackersNavigationController.title = trackersViewController.viewModel.title
+                tabViewController = trackersNavigationController
+                image = UIImage(resource: .tabTrackers)
+            case .statistics(let statisticsViewModel):
+                tabViewController = StatisticsViewController(viewModel: statisticsViewModel)
+                image = UIImage(resource: .tabStatistics)
+            }
+            tabViewController.tabBarItem = UITabBarItem(title: tabViewController.title, image: image, tag: index)
+            return tabViewController
+        }
     }
 }

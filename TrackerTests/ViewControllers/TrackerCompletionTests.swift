@@ -15,7 +15,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     func testHabitsWithSameNameHaveIndependentRecords() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let first = try addHabit(to: sut)
         let second = try addHabit(to: sut)
 
@@ -32,7 +32,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     func testCompletionUsesStartOfDay() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let trackerID = try addHabit(to: sut)
         let today = calendar.startOfDay(for: Date())
         sut.selectDate(today.addingTimeInterval(3600))
@@ -46,7 +46,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     func testChangingTimeWithinSameDayPreservesCompletion() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let trackerID = try addHabit(to: sut)
         let today = sut.currentDate
         sut.selectDate(today.addingTimeInterval(3600))
@@ -61,7 +61,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     func testYesterdayCompletionDoesNotMarkToday() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let today = sut.currentDate
         let trackerID = try addHabitCompletedYesterday(to: sut)
 
@@ -74,7 +74,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     func testCountIncludesCompletionsAcrossDates() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let today = sut.currentDate
         let trackerID = try addHabitCompletedYesterday(to: sut)
 
@@ -88,7 +88,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     func testRemovingYesterdayCompletionPreservesToday() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let today = sut.currentDate
         let trackerID = try addHabitCompletedYesterday(to: sut)
         let yesterday = sut.currentDate
@@ -107,7 +107,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     func testReturningToCompletedDayRestoresCheckmark() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let today = sut.currentDate
         let trackerID = try addHabitCompletedYesterday(to: sut)
         let yesterday = sut.currentDate
@@ -122,7 +122,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     func testCannotCompleteInFuture() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let trackerID = try addHabit(to: sut)
         let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: sut.currentDate))
 
@@ -138,7 +138,7 @@ final class TrackerCompletionTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func addHabitCompletedYesterday(to sut: TrackersViewController) throws -> UUID {
+    private func addHabitCompletedYesterday(to sut: TrackersViewModel) throws -> UUID {
         let trackerID = try addHabit(to: sut)
         let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: sut.currentDate))
         sut.selectDate(yesterday)

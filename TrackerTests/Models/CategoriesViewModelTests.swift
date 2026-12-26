@@ -24,17 +24,17 @@ final class CategoriesViewModelTests: XCTestCase {
 
     func testRenameAndDeleteUpdateSelectionAndTrackers() throws {
         let database = TrackerDatabase(inMemory: true)
-        let controller = makeSUT(database: database)
-        try addHabit(to: controller)
+        let trackersViewModel = try makeSUT(database: database)
+        try addHabit(to: trackersViewModel)
         let viewModel = CategoriesViewModel(store: database.categoryStore)
         var selections: [String?] = []
         viewModel.onSelectionChange = { selections.append($0) }
         try viewModel.load()
         viewModel.select(at: 0)
         try viewModel.save("Здоровье", replacing: "Важное")
-        XCTAssertEqual(controller.categories.first?.title, "Здоровье")
+        XCTAssertEqual(trackersViewModel.categories.first?.title, "Здоровье")
         try viewModel.delete("Здоровье")
-        XCTAssertTrue(controller.categories.isEmpty)
+        XCTAssertTrue(trackersViewModel.categories.isEmpty)
         XCTAssertTrue(try database.categoryStore.titles().isEmpty)
         XCTAssertEqual(selections, ["Важное", "Здоровье", nil])
     }

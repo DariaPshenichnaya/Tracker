@@ -9,16 +9,14 @@ import UIKit
 
 final class ScheduleViewController: UIViewController {
 
-    var onDone: ((Set<Weekday>) -> Void)?
-
-    private var selectedDays: Set<Weekday>
+    private let viewModel: ScheduleViewModel
     private let tableView = UITableView()
     private let rowHeight: CGFloat = 75
 
     // MARK: - Initialization
 
-    init(selectedDays: Set<Weekday>) {
-        self.selectedDays = selectedDays
+    init(viewModel: ScheduleViewModel) {
+        self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -34,6 +32,11 @@ final class ScheduleViewController: UIViewController {
         let done = UIButton.primary(title: "Готово")
         done.addTarget(self, action: #selector(finish), for: .touchUpInside)
 
+        viewModel.onRowChange = { [weak self] index, row in
+            let indexPath = IndexPath(row: index, section: 0)
+            let daySwitch = self?.tableView.cellForRow(at: indexPath)?.accessoryView as? UISwitch
+            daySwitch?.isOn = row.isSelected
+        }
         tableView.dataSource = self
         tableView.rowHeight = rowHeight
         tableView.layer.cornerRadius = 16
@@ -49,7 +52,7 @@ final class ScheduleViewController: UIViewController {
             view.addSubview(item)
         }
         let safeArea = view.safeAreaLayoutGuide
-        let fullHeight = tableView.heightAnchor.constraint(equalToConstant: rowHeight * CGFloat(Weekday.allCases.count))
+        let fullHeight = tableView.heightAnchor.constraint(equalToConstant: rowHeight * CGFloat(viewModel.numberOfDays))
         fullHeight.priority = .defaultHigh
         NSLayoutConstraint.activate([
             heading.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 26),
@@ -66,7 +69,7 @@ final class ScheduleViewController: UIViewController {
     }
 
     @objc private func finish() {
-        onDone?(selectedDays)
+        viewModel.finish()
         dismiss(animated: true)
     }
 }
@@ -75,32 +78,28 @@ final class ScheduleViewController: UIViewController {
 
 extension ScheduleViewController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        Weekday.allCases.count
+        viewModel.numberOfDays
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "Weekday", for: indexPath)
-        let day = Weekday.allCases[indexPath.row]
+        let row = viewModel.row(at: indexPath.row)
         var content = cell.defaultContentConfiguration()
-        content.text = day.title
+        content.text = row.title
         content.textProperties.color = .trackerText
         cell.contentConfiguration = content
         cell.backgroundColor = .clear
-        cell.separatorInset = day == .sunday
+        cell.separatorInset = indexPath.row == viewModel.numberOfDays - 1
             ? UIEdgeInsets(top: 0, left: tableView.bounds.width, bottom: 0, right: 0)
             : tableView.separatorInset
 
         let toggle = UISwitch()
-        toggle.isOn = selectedDays.contains(day)
+        toggle.isOn = row.isSelected
         toggle.onTintColor = .trackerBlue
-        toggle.accessibilityLabel = day.title
+        toggle.accessibilityLabel = row.title
         toggle.addAction(UIAction { [weak self] action in
             guard let control = action.sender as? UISwitch else { return }
-            if control.isOn {
-                self?.selectedDays.insert(day)
-            } else {
-                self?.selectedDays.remove(day)
-            }
+            self?.viewModel.setSelected(control.isOn, at: indexPath.row)
         }, for: .valueChanged)
         cell.accessoryView = toggle
         return cell

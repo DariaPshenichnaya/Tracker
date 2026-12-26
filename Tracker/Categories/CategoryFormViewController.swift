@@ -1,14 +1,12 @@
 import UIKit
 
 final class CategoryFormViewController: UIViewController {
-    private let viewModel: CategoriesViewModel
-    private let originalTitle: String?
+    private let viewModel: CategoryFormViewModel
     private let categoryTextField = UITextField()
     private let doneButton = UIButton.primary(title: "Готово")
 
-    init(viewModel: CategoriesViewModel, title: String?) {
+    init(viewModel: CategoryFormViewModel) {
         self.viewModel = viewModel
-        originalTitle = title
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -18,8 +16,8 @@ final class CategoryFormViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .trackerBackground
-        let titleLabel = UILabel.formHeading(originalTitle == nil ? "Новая категория" : "Редактирование категории")
-        categoryTextField.text = originalTitle
+        let titleLabel = UILabel.formHeading(viewModel.heading)
+        categoryTextField.text = viewModel.name
         categoryTextField.placeholder = "Введите название категории"
         categoryTextField.accessibilityIdentifier = "categoryName"
         categoryTextField.textColor = .trackerText
@@ -30,11 +28,12 @@ final class CategoryFormViewController: UIViewController {
         categoryTextField.leftViewMode = .always
         categoryTextField.clearButtonMode = .whileEditing
         categoryTextField.returnKeyType = .done
-        categoryTextField.addTarget(self, action: #selector(validateCategoryName), for: .editingChanged)
+        categoryTextField.addTarget(self, action: #selector(nameChanged), for: .editingChanged)
         categoryTextField.addTarget(self, action: #selector(save), for: .editingDidEndOnExit)
         doneButton.accessibilityIdentifier = "saveCategory"
         doneButton.addTarget(self, action: #selector(save), for: .touchUpInside)
-        validateCategoryName()
+        viewModel.onValidationChange = { [weak self] enabled in self?.updateDoneButton(enabled) }
+        updateDoneButton(viewModel.canSave)
 
         for item in [titleLabel, categoryTextField, doneButton] {
             item.translatesAutoresizingMaskIntoConstraints = false
@@ -54,16 +53,18 @@ final class CategoryFormViewController: UIViewController {
         ])
     }
 
-    @objc private func validateCategoryName() {
-        doneButton.isEnabled = viewModel.canSave(categoryTextField.text ?? "", replacing: originalTitle)
-        doneButton.backgroundColor = doneButton.isEnabled ? .trackerText : .trackerGray
+    @objc private func nameChanged() {
+        viewModel.updateName(categoryTextField.text ?? "")
+    }
+
+    private func updateDoneButton(_ enabled: Bool) {
+        doneButton.isEnabled = enabled
+        doneButton.backgroundColor = enabled ? .trackerText : .trackerGray
     }
 
     @objc private func save() {
-        guard doneButton.isEnabled, let title = categoryTextField.text else { return }
         do {
-            try viewModel.save(title, replacing: originalTitle)
-            dismiss(animated: true)
+            if try viewModel.save() { dismiss(animated: true) }
         } catch {
             showStorageError("Не удалось сохранить категорию")
         }

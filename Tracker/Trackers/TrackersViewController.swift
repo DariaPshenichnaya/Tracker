@@ -11,14 +11,7 @@ final class TrackersViewController: UIViewController {
 
     // MARK: - Properties
 
-    private let database: TrackerDatabase
-    private(set) var categories: [TrackerCategory] = []
-    private(set) var completedTrackers: [TrackerRecord] = []
-    private(set) var visibleCategories: [TrackerCategory] = []
-    private(set) var completedTrackerIDs: Set<UUID> = []
-    private var completionCounts: [UUID: Int] = [:]
-    private let calendar = Calendar.autoupdatingCurrent
-    private(set) var currentDate = Date()
+    let viewModel: TrackersViewModel
 
     // MARK: - UI Elements
 
@@ -31,8 +24,8 @@ final class TrackersViewController: UIViewController {
 
     // MARK: - Lifecycle
 
-    init(database: TrackerDatabase = .shared) {
-        self.database = database
+    init(viewModel: TrackersViewModel = TrackersViewModel()) {
+        self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -44,8 +37,11 @@ final class TrackersViewController: UIViewController {
         view.backgroundColor = .trackerBackground
         configureNavigation()
         configureList()
+        viewModel.onListChange = { [weak self] in self?.renderList() }
+        viewModel.onError = { [weak self] message in self?.showStorageError(message) }
         do {
-            try database.fetchData()
+            try viewModel.load()
+            datePicker.date = viewModel.currentDate
         } catch {
             emptyLabel.text = "Не удалось загрузить трекеры"
             navigationItem.leftBarButtonItem?.isEnabled = false
@@ -54,17 +50,8 @@ final class TrackersViewController: UIViewController {
             return
         }
 
-        database.trackerStore.onChange = { [weak self] in
-            guard let self else { return }
-            self.categories = self.database.trackerStore.categories
-            self.refreshList()
-        }
-        database.recordStore.onChange = { [weak self] in self?.reloadRecords() }
-        categories = database.trackerStore.categories
-        currentDate = datePicker.date
-        reloadRecords()
         NotificationCenter.default.addObserver(
-            self, selector: #selector(refreshList), name: UIApplication.significantTimeChangeNotification, object: nil
+            self, selector: #selector(timeChanged), name: UIApplication.significantTimeChangeNotification, object: nil
         )
     }
 
@@ -86,7 +73,7 @@ final class TrackersViewController: UIViewController {
 
     private func configureList() {
         let heading = UILabel()
-        heading.text = String(localized: "tabBar.trackers")
+        heading.text = viewModel.title
         heading.font = .systemFont(ofSize: 34, weight: .bold)
         heading.textColor = .trackerText
         heading.accessibilityTraits = .header
@@ -94,7 +81,7 @@ final class TrackersViewController: UIViewController {
         searchField.placeholder = "Поиск"
         searchField.delegate = self
         searchField.autocorrectionType = .no
-        searchField.addTarget(self, action: #selector(refreshList), for: .editingChanged)
+        searchField.addTarget(self, action: #selector(searchChanged), for: .editingChanged)
         searchField.accessibilityIdentifier = "trackerSearch"
 
         collectionView.backgroundColor = .trackerBackground
@@ -142,68 +129,28 @@ final class TrackersViewController: UIViewController {
 
     @objc private func createHabit() {
         searchField.resignFirstResponder()
-        let newHabitViewController = NewHabitViewController(categoryStore: database.categoryStore)
-        newHabitViewController.onCreate = { [weak self] tracker, categoryTitle in
-            try self?.addHabit(tracker, categoryTitle: categoryTitle)
-        }
+        let newHabitViewController = NewHabitViewController(viewModel: viewModel.makeNewHabitViewModel())
         present(newHabitViewController, animated: true)
     }
 
-    func addHabit(_ tracker: Tracker, categoryTitle: String) throws {
-        try database.trackerStore.add(tracker, categoryTitle: categoryTitle)
-        if searchField.hasText {
-            searchField.text = nil
-            refreshList()
-        }
-    }
-
     @objc private func dateChanged() {
-        selectDate(datePicker.date)
+        viewModel.selectDate(datePicker.date)
     }
 
-    func selectDate(_ date: Date) {
-        currentDate = calendar.startOfDay(for: date)
-        completedTrackerIDs = Set(completedTrackers.lazy.filter { [currentDate] in
-            $0.date == currentDate
-        }.map(\.trackerID))
-        refreshList()
+    @objc private func searchChanged() {
+        viewModel.search(searchField.text ?? "")
     }
 
-    @objc private func refreshList() {
-        guard let day = Weekday(rawValue: calendar.component(.weekday, from: currentDate)) else { return }
-        let search = searchField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        visibleCategories = categories.compactMap { $0.filtered(for: day, search: search) }
-        emptyView.isHidden = !visibleCategories.isEmpty
-        emptyImage.image = search.isEmpty ? UIImage(resource: .emptyList) : UIImage(resource: .noResults)
-        emptyLabel.text = search.isEmpty ? "Что будем отслеживать?" : "Ничего не найдено"
+    @objc private func timeChanged() {
+        viewModel.refreshList()
+    }
+
+    private func renderList() {
+        if searchField.text != viewModel.searchText { searchField.text = viewModel.searchText }
+        emptyView.isHidden = !viewModel.visibleCategories.isEmpty
+        emptyImage.image = viewModel.isSearching ? UIImage(resource: .noResults) : UIImage(resource: .emptyList)
+        emptyLabel.text = viewModel.emptyMessage
         collectionView.reloadData()
-    }
-
-    // MARK: - Completion
-
-    private var canComplete: Bool {
-        currentDate <= calendar.startOfDay(for: Date())
-    }
-
-    private func reloadRecords() {
-        completedTrackers = database.recordStore.records
-        completionCounts = completedTrackers.reduce(into: [:]) { counts, record in
-            counts[record.trackerID, default: 0] += 1
-        }
-        selectDate(currentDate)
-    }
-
-    func toggleCompletion(for id: UUID) {
-        guard canComplete else { return }
-        do {
-            try database.recordStore.toggle(TrackerRecord(trackerID: id, date: currentDate))
-        } catch {
-            showStorageError("Не удалось изменить отметку")
-        }
-    }
-
-    func completionCount(for id: UUID) -> Int {
-        completionCounts[id, default: 0]
     }
 }
 
@@ -219,11 +166,11 @@ extension TrackersViewController: UITextFieldDelegate {
 
 extension TrackersViewController: UICollectionViewDataSource {
     func numberOfSections(in collectionView: UICollectionView) -> Int {
-        visibleCategories.count
+        viewModel.visibleCategories.count
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        visibleCategories[section].trackers.count
+        viewModel.visibleCategories[section].trackers.count
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
@@ -232,15 +179,15 @@ extension TrackersViewController: UICollectionViewDataSource {
             for: indexPath
         ) as? TrackerCell else { return UICollectionViewCell() }
 
-        let tracker = visibleCategories[indexPath.section].trackers[indexPath.item]
+        let tracker = viewModel.visibleCategories[indexPath.section].trackers[indexPath.item]
         cell.configure(
             tracker: tracker,
-            count: completionCount(for: tracker.id),
-            isCompleted: completedTrackerIDs.contains(tracker.id),
-            canComplete: canComplete
+            count: viewModel.completionCount(for: tracker.id),
+            isCompleted: viewModel.completedTrackerIDs.contains(tracker.id),
+            canComplete: viewModel.canComplete
         )
         cell.onCompletionToggle = { [weak self] in
-            self?.toggleCompletion(for: tracker.id)
+            self?.viewModel.toggleCompletion(for: tracker.id)
         }
         return cell
     }
@@ -255,7 +202,7 @@ extension TrackersViewController: UICollectionViewDataSource {
             withReuseIdentifier: CategoryHeaderView.reuseIdentifier,
             for: indexPath
         ) as? CategoryHeaderView else { return UICollectionReusableView() }
-        header.titleLabel.text = visibleCategories[indexPath.section].title
+        header.titleLabel.text = viewModel.visibleCategories[indexPath.section].title
         return header
     }
 }

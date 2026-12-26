@@ -77,7 +77,8 @@ final class CategoriesViewController: UIViewController {
     }
 
     private func showCategoryForm(title: String?) {
-        let categoryFormViewController = CategoryFormViewController(viewModel: viewModel, title: title)
+        let formViewModel = CategoryFormViewModel(categories: viewModel, originalTitle: title)
+        let categoryFormViewController = CategoryFormViewController(viewModel: formViewModel)
         present(categoryFormViewController, animated: true)
     }
 

@@ -11,8 +11,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     var window: UIWindow?
 
-    private let onboardingCompletedKey = "hasCompletedOnboarding"
-
     // MARK: - UIWindowSceneDelegate
 
     func scene(
@@ -35,22 +33,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     private func makeRootViewController() -> UIViewController {
-        if UserDefaults.standard.bool(forKey: onboardingCompletedKey) {
-            return MainTabBarController()
+        let viewModel = OnboardingViewModel()
+        if viewModel.isCompleted { return MainTabBarController() }
+        viewModel.onFinish = { [weak self] in
+            self?.window?.rootViewController = MainTabBarController()
         }
-        return makeOnboardingViewController()
-    }
-
-    private func makeOnboardingViewController() -> OnboardingViewController {
-        let onboardingViewController = OnboardingViewController()
-        onboardingViewController.onFinish = { [weak self] in
-            self?.finishOnboarding()
-        }
-        return onboardingViewController
-    }
-
-    private func finishOnboarding() {
-        UserDefaults.standard.set(true, forKey: onboardingCompletedKey)
-        window?.rootViewController = MainTabBarController()
+        return OnboardingViewController(viewModel: viewModel)
     }
 }

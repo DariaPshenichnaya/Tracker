@@ -16,7 +16,7 @@ final class TrackersViewControllerTests: XCTestCase {
 
     func testAddingHabitPreservesExistingCategory() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         try addHabit(to: sut, name: "Бег", schedule: [.monday])
         let original = try XCTUnwrap(sut.categories.first)
 
@@ -32,7 +32,7 @@ final class TrackersViewControllerTests: XCTestCase {
 
     func testCreatedTrackersHaveUniqueIDs() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let firstID = try addHabit(to: sut)
 
         // When
@@ -45,7 +45,7 @@ final class TrackersViewControllerTests: XCTestCase {
     func testStoredHabitKeepsCustomStyleAndSchedule() throws {
         // Given
         let database = TrackerDatabase(inMemory: true)
-        let sut = makeSUT(database: database)
+        let sut = try makeSUT(database: database)
         let tracker = Tracker(
             id: UUID(), name: "Музыка", color: UIColor(rgb: 0x33CF69),
             emoji: "🎸", schedule: [.sunday, .tuesday, .saturday]
@@ -65,7 +65,8 @@ final class TrackersViewControllerTests: XCTestCase {
 
     func testDatePickerUsesCompactDateMode() throws {
         // Given
-        let sut = makeSUT()
+        let sut = TrackersViewController(viewModel: TrackersViewModel(database: TrackerDatabase(inMemory: true)))
+        sut.loadViewIfNeeded()
 
         // When
         let picker = try XCTUnwrap(sut.navigationItem.rightBarButtonItem?.customView as? UIDatePicker)
@@ -77,21 +78,22 @@ final class TrackersViewControllerTests: XCTestCase {
 
     func testSelectingDateUpdatesCurrentDate() throws {
         // Given
-        let sut = makeSUT()
+        let sut = TrackersViewController(viewModel: TrackersViewModel(database: TrackerDatabase(inMemory: true)))
+        sut.loadViewIfNeeded()
         let picker = try XCTUnwrap(sut.navigationItem.rightBarButtonItem?.customView as? UIDatePicker)
-        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: sut.currentDate))
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: sut.viewModel.currentDate))
 
         // When
         picker.date = tomorrow
         picker.sendActions(for: .valueChanged)
 
         // Then
-        XCTAssertTrue(calendar.isDate(sut.currentDate, inSameDayAs: tomorrow))
+        XCTAssertTrue(calendar.isDate(sut.viewModel.currentDate, inSameDayAs: tomorrow))
     }
 
     func testAddingHabitDisplaysItOnScheduledDay() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let today = try XCTUnwrap(Weekday(rawValue: calendar.component(.weekday, from: sut.currentDate)))
 
         // When
@@ -104,7 +106,7 @@ final class TrackersViewControllerTests: XCTestCase {
 
     func testSelectingDateFiltersTrackersBySchedule() throws {
         // Given
-        let sut = makeSUT()
+        let sut = try makeSUT()
         let today = try XCTUnwrap(Weekday(rawValue: calendar.component(.weekday, from: sut.currentDate)))
         let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: sut.currentDate))
         try addHabit(to: sut, name: "Бег", schedule: [today])
