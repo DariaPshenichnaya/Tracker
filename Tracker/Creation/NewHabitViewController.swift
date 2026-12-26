@@ -31,7 +31,7 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - Properties
 
-    var onCreate: ((String, Set<Weekday>) -> Void)?
+    var onCreate: ((Tracker) throws -> Void)?
 
     private var schedule: Set<Weekday> = []
     private var trimmedName: String {
@@ -40,7 +40,8 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - UI Elements
 
-    private let titleLabel = UILabel.formHeading("Новая привычка")
+    private let titleLabel = UILabel.formHeading("Создание привычки")
+    private let stylePicker = HabitStylePicker(frame: .zero)
 
     private let scrollView: UIScrollView = {
         let scrollView = UIScrollView()
@@ -132,7 +133,10 @@ final class NewHabitViewController: UIViewController {
         scrollView.addSubview(contentStackView)
         contentStackView.addArrangedSubview(nameTextField)
         contentStackView.addArrangedSubview(errorLabel)
-        contentStackView.addArrangedSubview(makeSettingsStackView())
+        let settings = makeSettingsStackView()
+        contentStackView.addArrangedSubview(settings)
+        contentStackView.setCustomSpacing(32, after: settings)
+        contentStackView.addArrangedSubview(stylePicker)
     }
 
     private func setupConstraints() {
@@ -187,6 +191,7 @@ final class NewHabitViewController: UIViewController {
     }
 
     private func setupActions() {
+        stylePicker.onSelectionChange = { [weak self] in self?.validateForm() }
         nameTextField.addTarget(self, action: #selector(validateForm), for: .editingChanged)
         nameTextField.addTarget(self, action: #selector(hideKeyboard), for: .editingDidEndOnExit)
         scheduleButton.addTarget(self, action: #selector(showSchedule), for: .touchUpInside)
@@ -277,6 +282,7 @@ final class NewHabitViewController: UIViewController {
         )
 
         createButton.isEnabled = !isNameTooLong && !trimmedName.isEmpty && !schedule.isEmpty
+            && stylePicker.emoji != nil && stylePicker.color != nil
         createButton.backgroundColor = createButton.isEnabled ? .trackerText : .trackerGray
     }
 
@@ -303,8 +309,14 @@ final class NewHabitViewController: UIViewController {
     }
 
     @objc private func createTapped() {
-        guard createButton.isEnabled else { return }
-        onCreate?(trimmedName, schedule)
-        dismiss(animated: true)
+        guard createButton.isEnabled, let emoji = stylePicker.emoji, let color = stylePicker.color,
+              let onCreate else { return }
+        let tracker = Tracker(id: UUID(), name: trimmedName, color: color, emoji: emoji, schedule: schedule)
+        do {
+            try onCreate(tracker)
+            dismiss(animated: true)
+        } catch {
+            showStorageError("Не удалось сохранить привычку")
+        }
     }
 }

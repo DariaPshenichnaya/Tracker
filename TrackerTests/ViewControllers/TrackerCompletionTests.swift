@@ -13,10 +13,27 @@ final class TrackerCompletionTests: XCTestCase {
 
     private let calendar = Calendar.current
 
+    func testHabitsWithSameNameHaveIndependentRecords() throws {
+        // Given
+        let sut = makeSUT()
+        let first = try addHabit(to: sut)
+        let second = try addHabit(to: sut)
+
+        // When
+        sut.toggleCompletion(for: first)
+        sut.toggleCompletion(for: second)
+        sut.toggleCompletion(for: first)
+
+        // Then
+        XCTAssertEqual(sut.completedTrackerIDs, [second])
+        XCTAssertEqual(sut.completionCount(for: first), 0)
+        XCTAssertEqual(sut.completionCount(for: second), 1)
+    }
+
     func testCompletionUsesStartOfDay() throws {
         // Given
         let sut = makeSUT()
-        let trackerID = try addDailyHabit(to: sut)
+        let trackerID = try addHabit(to: sut)
         let today = calendar.startOfDay(for: Date())
         sut.selectDate(today.addingTimeInterval(3600))
 
@@ -30,7 +47,7 @@ final class TrackerCompletionTests: XCTestCase {
     func testChangingTimeWithinSameDayPreservesCompletion() throws {
         // Given
         let sut = makeSUT()
-        let trackerID = try addDailyHabit(to: sut)
+        let trackerID = try addHabit(to: sut)
         let today = sut.currentDate
         sut.selectDate(today.addingTimeInterval(3600))
         sut.toggleCompletion(for: trackerID)
@@ -106,7 +123,7 @@ final class TrackerCompletionTests: XCTestCase {
     func testCannotCompleteInFuture() throws {
         // Given
         let sut = makeSUT()
-        let trackerID = try addDailyHabit(to: sut)
+        let trackerID = try addHabit(to: sut)
         let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: sut.currentDate))
 
         // When
@@ -122,7 +139,7 @@ final class TrackerCompletionTests: XCTestCase {
     // MARK: - Helpers
 
     private func addHabitCompletedYesterday(to sut: TrackersViewController) throws -> UUID {
-        let trackerID = try addDailyHabit(to: sut)
+        let trackerID = try addHabit(to: sut)
         let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: sut.currentDate))
         sut.selectDate(yesterday)
         sut.toggleCompletion(for: trackerID)

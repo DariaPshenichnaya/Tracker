@@ -17,11 +17,11 @@ final class TrackersViewControllerTests: XCTestCase {
     func testAddingHabitPreservesExistingCategory() throws {
         // Given
         let sut = makeSUT()
-        sut.addHabit(name: "Бег", schedule: [.monday])
+        try addHabit(to: sut, name: "Бег", schedule: [.monday])
         let original = try XCTUnwrap(sut.categories.first)
 
         // When
-        sut.addHabit(name: "Чтение", schedule: [.tuesday])
+        try addHabit(to: sut, name: "Чтение", schedule: [.tuesday])
 
         // Then
         XCTAssertEqual(original.trackers.map(\.name), ["Бег"])
@@ -33,13 +33,34 @@ final class TrackersViewControllerTests: XCTestCase {
     func testCreatedTrackersHaveUniqueIDs() throws {
         // Given
         let sut = makeSUT()
-        let firstID = try addDailyHabit(to: sut)
+        let firstID = try addHabit(to: sut)
 
         // When
-        let secondID = try addDailyHabit(to: sut)
+        let secondID = try addHabit(to: sut)
 
         // Then
         XCTAssertNotEqual(firstID, secondID)
+    }
+
+    func testStoredHabitKeepsCustomStyleAndSchedule() throws {
+        // Given
+        let database = TrackerDatabase(inMemory: true)
+        let sut = makeSUT(database: database)
+        let tracker = Tracker(
+            id: UUID(), name: "Музыка", color: UIColor(rgb: 0x33CF69),
+            emoji: "🎸", schedule: [.sunday, .tuesday, .saturday]
+        )
+
+        // When
+        try sut.addHabit(tracker)
+
+        // Then
+        let restored = try XCTUnwrap(makeSUT(database: database).categories.first?.trackers.first)
+        XCTAssertEqual(restored.id, tracker.id)
+        XCTAssertEqual(restored.name, tracker.name)
+        XCTAssertEqual(restored.emoji, tracker.emoji)
+        XCTAssertEqual(restored.color, tracker.color)
+        XCTAssertEqual(restored.schedule, tracker.schedule)
     }
 
     func testDatePickerUsesCompactDateMode() throws {
@@ -74,8 +95,8 @@ final class TrackersViewControllerTests: XCTestCase {
         let today = try XCTUnwrap(Weekday(rawValue: calendar.component(.weekday, from: sut.currentDate)))
 
         // When
-        sut.addHabit(name: "Бег", schedule: [today])
-        sut.addHabit(name: "Чтение", schedule: Set(Weekday.allCases))
+        try addHabit(to: sut, name: "Бег", schedule: [today])
+        try addHabit(to: sut, name: "Чтение")
 
         // Then
         XCTAssertEqual(sut.visibleCategories.first?.trackers.map(\.name), ["Бег", "Чтение"])
@@ -86,8 +107,8 @@ final class TrackersViewControllerTests: XCTestCase {
         let sut = makeSUT()
         let today = try XCTUnwrap(Weekday(rawValue: calendar.component(.weekday, from: sut.currentDate)))
         let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: sut.currentDate))
-        sut.addHabit(name: "Бег", schedule: [today])
-        sut.addHabit(name: "Чтение", schedule: Set(Weekday.allCases))
+        try addHabit(to: sut, name: "Бег", schedule: [today])
+        try addHabit(to: sut, name: "Чтение")
 
         // When
         sut.selectDate(tomorrow)
