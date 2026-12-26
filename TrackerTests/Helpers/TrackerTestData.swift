@@ -23,6 +23,6 @@ func addHabit(
     schedule: Set<Weekday> = Set(Weekday.allCases)
 ) throws -> UUID {
     let tracker = Tracker(id: UUID(), name: name, color: .trackerRed, emoji: "🌿", schedule: schedule)
-    try controller.addHabit(tracker)
+    try controller.addHabit(tracker, categoryTitle: "Важное")
     return try XCTUnwrap(controller.categories.first?.trackers.last?.id)
 }

@@ -142,15 +142,15 @@ final class TrackersViewController: UIViewController {
 
     @objc private func createHabit() {
         searchField.resignFirstResponder()
-        let newHabitViewController = NewHabitViewController()
-        newHabitViewController.onCreate = { [weak self] tracker in
-            try self?.addHabit(tracker)
+        let newHabitViewController = NewHabitViewController(categoryStore: database.categoryStore)
+        newHabitViewController.onCreate = { [weak self] tracker, categoryTitle in
+            try self?.addHabit(tracker, categoryTitle: categoryTitle)
         }
         present(newHabitViewController, animated: true)
     }
 
-    func addHabit(_ tracker: Tracker) throws {
-        try database.trackerStore.add(tracker, categoryTitle: "Важное")
+    func addHabit(_ tracker: Tracker, categoryTitle: String) throws {
+        try database.trackerStore.add(tracker, categoryTitle: categoryTitle)
         if searchField.hasText {
             searchField.text = nil
             refreshList()

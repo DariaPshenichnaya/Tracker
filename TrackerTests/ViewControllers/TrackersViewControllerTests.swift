@@ -52,7 +52,7 @@ final class TrackersViewControllerTests: XCTestCase {
         )
 
         // When
-        try sut.addHabit(tracker)
+        try sut.addHabit(tracker, categoryTitle: "Важное")
 
         // Then
         let restored = try XCTUnwrap(makeSUT(database: database).categories.first?.trackers.first)

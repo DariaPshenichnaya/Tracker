@@ -65,6 +65,15 @@ final class TrackerUITests: XCTestCase {
         field.tap()
         field.typeText("Run")
         XCTAssertFalse(app.buttons["Создать"].isEnabled)
+        app.buttons["category"].tap()
+        app.buttons["Добавить категорию"].tap()
+        XCTAssertFalse(app.buttons["saveCategory"].isEnabled)
+        let categoryField = app.textFields["categoryName"]
+        categoryField.tap()
+        categoryField.typeText("Sport")
+        app.buttons["saveCategory"].tap()
+        app.tables.staticTexts["Sport"].tap()
+        XCTAssertTrue(app.buttons["category"].label.contains("Sport"))
         app.buttons["schedule"].tap()
         let switches = app.tables.switches
         XCTAssertTrue(switches.firstMatch.waitForExistence(timeout: 3))
@@ -90,6 +99,7 @@ final class TrackerUITests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Sport"].exists)
         XCTAssertTrue(app.staticTexts["❤️"].exists)
         XCTAssertTrue(app.staticTexts["1 день"].exists)
         app.buttons["Снять отметку"].tap()
