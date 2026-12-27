@@ -6,6 +6,8 @@ final class NewHabitViewModel {
     let categoriesViewModel: CategoriesViewModel
     var onFormChange: (() -> Void)?
 
+    let originalTracker: Tracker?
+    let completionCount: Int
     private let onCreate: (Tracker, String) throws -> Void
     private var name = ""
     private var emoji: String?
@@ -21,8 +23,22 @@ final class NewHabitViewModel {
             && categoryTitle != nil && emoji != nil && color != nil
     }
 
-    init(categoryStore: TrackerCategoryStore, onCreate: @escaping (Tracker, String) throws -> Void) {
-        categoriesViewModel = CategoriesViewModel(store: categoryStore)
+    init(
+        categoryStore: TrackerCategoryStore,
+        tracker: Tracker? = nil,
+        categoryTitle: String? = nil,
+        completionCount: Int = 0,
+        onCreate: @escaping (Tracker, String) throws -> Void
+    ) {
+        originalTracker = tracker
+        self.completionCount = completionCount
+        if let tracker {
+            name = tracker.name
+            emoji = tracker.emoji
+            color = tracker.color
+            schedule = tracker.schedule
+        }
+        categoriesViewModel = CategoriesViewModel(store: categoryStore, selectedTitle: categoryTitle)
         self.onCreate = onCreate
         categoriesViewModel.onSelectionChange = { [weak self] _ in self?.onFormChange?() }
     }
@@ -47,7 +63,10 @@ final class NewHabitViewModel {
 
     func create() throws -> Bool {
         guard canCreate, let categoryTitle, let emoji, let color else { return false }
-        let tracker = Tracker(id: UUID(), name: trimmedName, color: color, emoji: emoji, schedule: schedule)
+        let tracker = Tracker(
+            id: originalTracker?.id ?? UUID(), name: trimmedName, color: color,
+            emoji: emoji, schedule: schedule, isPinned: originalTracker?.isPinned ?? false
+        )
         try onCreate(tracker, categoryTitle)
         return true
     }

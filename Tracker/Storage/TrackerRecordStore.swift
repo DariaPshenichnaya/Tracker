@@ -23,6 +23,8 @@ final class TrackerRecordStore: NSObject, NSFetchedResultsControllerDelegate {
         controller.delegate = self
     }
 
+    var completedCount: Int { controller.fetchedObjects?.count ?? 0 }
+
     var records: [TrackerRecord] {
         controller.fetchedObjects?.compactMap { object in
             guard let id = object.tracker?.id, let date = object.date else { return nil }

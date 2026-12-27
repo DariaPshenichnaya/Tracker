@@ -1,2 +1,39 @@
+// MARK: - Tabs
 "tabBar.trackers" = "Трекеры";
 "tabBar.statistics" = "Статистика";
+
+// MARK: - Trackers
+"trackers.add" = "Добавить трекер";
+"trackers.empty" = "Что будем отслеживать?";
+"trackers.search" = "Поиск";
+"trackers.noResults" = "Ничего не найдено";
+"trackers.complete" = "Отметить выполнение";
+"trackers.undo" = "Снять отметку";
+"trackers.edit" = "Редактировать";
+"trackers.delete" = "Удалить";
+"trackers.confirmDelete" = "Уверены, что хотите удалить трекер?";
+"trackers.pinned" = "Закреплённые";
+"trackers.pin" = "Закрепить";
+"trackers.unpin" = "Открепить";
+
+// MARK: - Filters
+"filters.title" = "Фильтры";
+"filters.all" = "Все трекеры";
+"filters.today" = "Трекеры на сегодня";
+"filters.completed" = "Завершённые";
+"filters.incomplete" = "Незавершённые";
+
+// MARK: - Statistics
+"statistics.completed" = "Трекеров завершено";
+"statistics.empty" = "Анализировать пока нечего";
+
+// MARK: - Errors
+"error.load" = "Не удалось загрузить трекеры";
+"error.toggle" = "Не удалось изменить отметку";
+"error.delete" = "Не удалось удалить трекер";
+"error.retry" = "Попробуйте ещё раз.";
+"error.ok" = "ОК";
+"error.pin" = "Не удалось изменить закрепление";
+
+// MARK: - Common
+"cancel" = "Отменить";

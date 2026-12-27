@@ -45,13 +45,38 @@ final class TrackerStore: NSObject, NSFetchedResultsControllerDelegate {
         let category = try categoryStore.findOrCreateCategory(title: categoryTitle)
         let object = TrackerCoreData(context: context)
         object.id = tracker.id
-        object.name = tracker.name
         object.createdAt = Date()
-        object.emoji = tracker.emoji
-        object.colorRGB = tracker.color.rgb
-        object.schedule = tracker.schedule.reduce(0) { $0 | $1.scheduleBit }
-        object.category = category
+        object.update(from: tracker, category: category)
         try context.saveChanges()
+    }
+
+    func update(_ tracker: Tracker, categoryTitle: String) throws {
+        let object = try existingTracker(id: tracker.id)
+        let category = try categoryStore.findOrCreateCategory(title: categoryTitle)
+        object.update(from: tracker, category: category)
+        try controller.managedObjectContext.saveChanges()
+    }
+
+    func togglePin(id: UUID) throws {
+        let object = try existingTracker(id: id)
+        object.isPinned.toggle()
+        try controller.managedObjectContext.saveChanges()
+    }
+
+    func delete(id: UUID) throws {
+        let context = controller.managedObjectContext
+        context.delete(try existingTracker(id: id))
+        try context.saveChanges()
+    }
+
+    private func existingTracker(id: UUID) throws -> TrackerCoreData {
+        let request = TrackerCoreData.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", id as NSUUID)
+        request.fetchLimit = 1
+        guard let object = try controller.managedObjectContext.fetch(request).first else {
+            throw CocoaError(.managedObjectReferentialIntegrity)
+        }
+        return object
     }
 
     func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
@@ -60,10 +85,18 @@ final class TrackerStore: NSObject, NSFetchedResultsControllerDelegate {
 }
 
 private extension TrackerCoreData {
+    func update(from tracker: Tracker, category: TrackerCategoryCoreData) {
+        name = tracker.name
+        emoji = tracker.emoji
+        colorRGB = tracker.color.rgb
+        schedule = tracker.schedule.reduce(0) { $0 | $1.scheduleBit }
+        self.category = category
+    }
+
     var tracker: Tracker? {
         guard let id, let name, let emoji else { return nil }
         let days = Weekday.allCases.filter { schedule & $0.scheduleBit != 0 }
-        return Tracker(id: id, name: name, color: UIColor(rgb: colorRGB), emoji: emoji, schedule: Set(days))
+        return Tracker(id: id, name: name, color: UIColor(rgb: colorRGB), emoji: emoji, schedule: Set(days), isPinned: isPinned)
     }
 }
 

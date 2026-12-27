@@ -32,8 +32,8 @@ extension UIColor {
 
 extension UIViewController {
     func showStorageError(_ title: String) {
-        let alert = UIAlertController(title: title, message: "Попробуйте ещё раз.", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        let alert = UIAlertController(title: title, message: String(localized: "error.retry"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "error.ok"), style: .default))
         present(alert, animated: true)
     }
 }

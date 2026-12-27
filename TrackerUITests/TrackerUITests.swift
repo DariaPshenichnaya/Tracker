@@ -60,6 +60,70 @@ final class TrackerUITests: XCTestCase {
 
     func testCreateDailyHabitToggleAndSearch() {
         launch()
+        createDailyHabit()
+        app.buttons["Отметить выполнение"].tap()
+        XCTAssertTrue(app.staticTexts["1 день"].waitForExistence(timeout: 3))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Sport"].exists)
+        XCTAssertTrue(app.staticTexts["❤️"].exists)
+        XCTAssertTrue(app.staticTexts["1 день"].exists)
+        app.buttons["Снять отметку"].tap()
+        XCTAssertTrue(app.staticTexts["0 дней"].waitForExistence(timeout: 3))
+        let search = app.textFields["trackerSearch"]
+        search.tap()
+        search.typeText("xyz")
+        XCTAssertTrue(app.staticTexts["Ничего не найдено"].exists)
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "run\n")
+        XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 3))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["0 дней"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Отметить выполнение"].exists)
+    }
+
+    func testFiltersStatisticsAndTrackerMenu() {
+        launch()
+        XCTAssertFalse(app.buttons["filters"].exists)
+        createDailyHabit()
+        app.buttons["filters"].tap()
+        app.tables.staticTexts["Завершённые"].tap()
+        XCTAssertTrue(app.staticTexts["Ничего не найдено"].waitForExistence(timeout: 4))
+        app.buttons["filters"].tap()
+        app.tables.staticTexts["Все трекеры"].tap()
+        app.buttons["Отметить выполнение"].tap()
+        app.tabBars.buttons["Статистика"].tap()
+        let count = app.staticTexts["completedCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: 4))
+        XCTAssertEqual(count.label, "1")
+        app.tabBars.buttons["Трекеры"].tap()
+
+        let habit = app.staticTexts["Run"]
+        habit.press(forDuration: 1)
+        app.buttons["Закрепить"].tap()
+        XCTAssertTrue(app.staticTexts["Закреплённые"].waitForExistence(timeout: 4))
+        habit.press(forDuration: 1)
+        app.buttons["Редактировать"].tap()
+        let field = app.textFields["habitName"]
+        XCTAssertTrue(field.waitForExistence(timeout: 4))
+        XCTAssertEqual(field.value as? String, "Run")
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
+        field.typeText("Walk\n")
+        app.buttons["Сохранить"].tap()
+        let renamed = app.staticTexts["Walk"]
+        XCTAssertTrue(renamed.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["1 день"].exists)
+        renamed.press(forDuration: 1)
+        app.buttons["Удалить"].tap()
+        app.sheets.buttons["Удалить"].tap()
+        XCTAssertTrue(app.staticTexts["Что будем отслеживать?"].waitForExistence(timeout: 4))
+        app.tabBars.buttons["Статистика"].tap()
+        XCTAssertTrue(app.staticTexts["Анализировать пока нечего"].waitForExistence(timeout: 4))
+    }
+
+    private func createDailyHabit() {
         app.buttons["Добавить трекер"].tap()
         let field = app.textFields["habitName"]
         field.tap()
@@ -94,26 +158,6 @@ final class TrackerUITests: XCTestCase {
         app.buttons["Создать"].tap()
         XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.staticTexts["0 дней"].exists)
-        app.buttons["Отметить выполнение"].tap()
-        XCTAssertTrue(app.staticTexts["1 день"].waitForExistence(timeout: 3))
-        app.terminate()
-        app.launch()
-        XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Sport"].exists)
-        XCTAssertTrue(app.staticTexts["❤️"].exists)
-        XCTAssertTrue(app.staticTexts["1 день"].exists)
-        app.buttons["Снять отметку"].tap()
-        XCTAssertTrue(app.staticTexts["0 дней"].waitForExistence(timeout: 3))
-        let search = app.textFields["trackerSearch"]
-        search.tap()
-        search.typeText("xyz")
-        XCTAssertTrue(app.staticTexts["Ничего не найдено"].exists)
-        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "run\n")
-        XCTAssertTrue(app.staticTexts["Run"].waitForExistence(timeout: 3))
-        app.terminate()
-        app.launch()
-        XCTAssertTrue(app.staticTexts["0 дней"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Отметить выполнение"].exists)
     }
 
     private func selectHabitStyle() {

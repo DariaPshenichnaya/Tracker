@@ -10,6 +10,22 @@
 Откройте `Tracker.xcodeproj` в Xcode 16 или новее. Выберите схему `Tracker` и симулятор iPhone с iOS 17.0 или новее.
 Для запуска приложения нажмите ⌘R, для запуска модульных и UI-тестов — ⌘U.
 
+## Спринт 17
+
+На главном экране поиск работает вместе с датой и фильтром. «Завершённые» и «Незавершённые» сохраняют выбор при смене даты. «Все трекеры» сбрасывает фильтр, «Трекеры на сегодня» дополнительно возвращает календарь к текущему дню. Если на день ничего не запланировано, кнопка «Фильтры» скрыта.
+
+Долгое нажатие на карточку открывает меню закрепления, редактирования и удаления. Закреплённые трекеры появляются вверху списка и сохраняют исходную категорию. Редактирование сохраняет историю выполнения. После подтверждения удаления трекера его отметки удаляются вместе с ним.
+
+Вкладка «Статистика» показывает общее число выполнений за все дни. При отсутствии отметок отображается заглушка. Главный экран поддерживает русский и английский языки, светлую и тёмную темы.
+
+### Аналитика и тесты
+
+Xcode загружает [AppMetricaCore](https://github.com/appmetrica/appmetrica-sdk-ios) и [SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing) через Swift Package Manager. Для локальной отправки событий задайте `APPMETRICA_API_KEY` в переменных окружения запуска Tracker в личной схеме Xcode. Не добавляйте ключ в общую схему или Git. Без ключа Debug-сборка выводит события в консоль. Во время тестов отправка отключена.
+
+События `open` и `close` содержат название экрана `Main`. Для `click` дополнительно передаётся `item` со значением `add_track`, `track`, `filter`, `edit` или `delete`. Текст поискового запроса и названия привычек в события не входят.
+
+[Скриншот-тесты](TrackerTests/Views/TrackersSnapshotTests.swift) сравнивают пустой и заполненный экраны в обеих темах. Эталоны записаны на симуляторе iPhone 17 с iOS 26.5, язык тестов — русский, регион — Россия. Для проверки английских строк можно отдельно запустить `TrackerCellTests` с параметрами `-testLanguage en -testRegion US`.
+
 ## Спринт 16
 
 При первом запуске можно пролистать две страницы онбординга или сразу нажать «Вот это технологии!». После этого приложение открывается на вкладке «Трекеры».
@@ -25,13 +41,13 @@
 Контроллеры отвечают за интерфейс UIKit и переходы между экранами. Они передают действия пользователя во ViewModel и подписываются на изменения через замыкания.
 
 - [OnboardingViewModel](Tracker/Onboarding/OnboardingViewModel.swift) хранит текущую страницу и сохраняет завершение онбординга в `UserDefaults`.
-- [MainTabBarViewModel](Tracker/App/MainTabBarViewModel.swift) задаёт состав вкладок. [StatisticsViewModel](Tracker/Statistics/StatisticsViewController.swift) пока предоставляет только заголовок пустой вкладки.
+- [MainTabBarViewModel](Tracker/App/MainTabBarViewModel.swift) задаёт состав вкладок. [StatisticsViewModel](Tracker/Statistics/StatisticsViewController.swift) получает количество выполнений из хранилища отметок.
 - [TrackersViewModel](Tracker/Trackers/TrackersViewModel.swift) фильтрует привычки по дате и поиску, обрабатывает отметки и обновляет счётчики.
 - [NewHabitViewModel](Tracker/Creation/NewHabitViewModel.swift) проверяет поля и создаёт привычку. [ScheduleViewModel](Tracker/Creation/ScheduleViewModel.swift) передаёт выбранные дни в форму только после нажатия «Готово».
 - [CategoriesViewModel](Tracker/Categories/CategoriesViewModel.swift) получает названия из `TrackerCategoryStore`, готовит строки таблицы и сообщает форме привычки о выборе категории. [CategoryFormViewModel](Tracker/Categories/CategoryFormViewModel.swift) проверяет и сохраняет введённое название.
 
 Привычки, категории и отметки сохраняются в Core Data и доступны после перезапуска. В папке [Storage](Tracker/Storage) находятся модель и три хранилища, которые используют один `NSPersistentContainer`. Обновления списка и отметок приходят через `NSFetchedResultsController`.
 
-Реализован основной вариант задания с привычками. Статистика запланирована на следующие спринты.
+Реализован основной вариант задания с привычками.
 
 Иллюстрации и значки взяты из [публичного экспорта графики учебного макета](https://github.com/EduardPtushko/Tracker/tree/main/Tracker/Resources/Assets.xcassets).

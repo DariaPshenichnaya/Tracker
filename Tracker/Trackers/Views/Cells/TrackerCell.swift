@@ -23,6 +23,8 @@ final class TrackerCell: UICollectionViewCell {
         return view
     }()
 
+    private let pinImageView = UIImageView(image: UIImage(systemName: "pin.fill"))
+
     private let emojiLabel: UILabel = {
         let label = UILabel()
         label.font = .systemFont(ofSize: 16)
@@ -54,7 +56,7 @@ final class TrackerCell: UICollectionViewCell {
 
     private let completionButton: UIButton = {
         let button = UIButton(type: .custom)
-        button.tintColor = .white
+        button.tintColor = .trackerBackground
         button.setPreferredSymbolConfiguration(
             .init(pointSize: 14, weight: .semibold),
             forImageIn: .normal
@@ -91,31 +93,29 @@ final class TrackerCell: UICollectionViewCell {
         cardView.backgroundColor = tracker.color
         emojiLabel.text = tracker.emoji
         nameLabel.text = tracker.name
+        pinImageView.isHidden = !tracker.isPinned
         daysCountLabel.text = Self.dayCountText(count)
 
         completionBackgroundView.backgroundColor = tracker.color.withAlphaComponent(isCompleted ? 0.3 : 1)
         completionBackgroundView.alpha = canComplete ? 1 : 0.5
         completionButton.isEnabled = canComplete
         completionButton.setImage(UIImage(systemName: isCompleted ? "checkmark" : "plus"), for: .normal)
-        completionButton.accessibilityLabel = isCompleted ? "Снять отметку" : "Отметить выполнение"
+        completionButton.accessibilityLabel = isCompleted ? String(localized: "trackers.undo") : String(localized: "trackers.complete")
         completionButton.accessibilityValue = tracker.name
     }
 
     static func dayCountText(_ count: Int) -> String {
-        let word: String
-        switch (count % 100, count % 10) {
-        case (11...14, _): word = "дней"
-        case (_, 1): word = "день"
-        case (_, 2...4): word = "дня"
-        default: word = "дней"
-        }
-        return "\(count) \(word)"
+        String.localizedStringWithFormat(NSLocalizedString("tracker.days", comment: "Completed days"), count)
     }
 
     // MARK: - Setup
 
     private func setupUI() {
         contentView.addSubview(cardView)
+        pinImageView.translatesAutoresizingMaskIntoConstraints = false
+        pinImageView.tintColor = .white
+        pinImageView.contentMode = .scaleAspectFit
+        cardView.addSubview(pinImageView)
         cardView.addSubview(emojiLabel)
         cardView.addSubview(nameLabel)
 
@@ -140,6 +140,11 @@ final class TrackerCell: UICollectionViewCell {
             emojiLabel.topAnchor.constraint(equalTo: cardView.topAnchor, constant: 12),
             emojiLabel.widthAnchor.constraint(equalToConstant: 24),
             emojiLabel.heightAnchor.constraint(equalTo: emojiLabel.widthAnchor),
+
+            pinImageView.trailingAnchor.constraint(equalTo: cardView.trailingAnchor, constant: -12),
+            pinImageView.centerYAnchor.constraint(equalTo: emojiLabel.centerYAnchor),
+            pinImageView.widthAnchor.constraint(equalToConstant: 12),
+            pinImageView.heightAnchor.constraint(equalToConstant: 12),
 
             nameLabel.leadingAnchor.constraint(equalTo: emojiLabel.leadingAnchor),
             nameLabel.trailingAnchor.constraint(equalTo: cardView.trailingAnchor, constant: -12),
