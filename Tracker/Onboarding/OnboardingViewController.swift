@@ -1,15 +1,14 @@
 import UIKit
 
 final class OnboardingViewController: UIPageViewController {
-    var onFinish: (() -> Void)?
-
-    private let pages = [
-        OnboardingPage(image: UIImage(resource: .onboardingBlue), text: "Отслеживайте только\nто, что хотите"),
-        OnboardingPage(image: UIImage(resource: .onboardingPink), text: "Даже если это не литры\nводы и йога")
-    ]
+    private let viewModel: OnboardingViewModel
+    private let pages: [OnboardingPageViewController]
     private let pageControl = UIPageControl()
+    private let finishButton = UIButton.primary(title: "Вот это технологии!")
 
-    init() {
+    init(viewModel: OnboardingViewModel) {
+        self.viewModel = viewModel
+        pages = viewModel.pages.map { OnboardingPageViewController(page: $0) }
         super.init(transitionStyle: .scroll, navigationOrientation: .horizontal)
     }
 
@@ -18,40 +17,65 @@ final class OnboardingViewController: UIPageViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+
+        setupPages()
+        bindViewModel()
+        setupControls()
+        setupConstraints()
+    }
+
+    private func setupPages() {
         dataSource = self
         delegate = self
-        setViewControllers([pages[0]], direction: .forward, animated: false)
         pageControl.numberOfPages = pages.count
+        displayPage(viewModel.currentPage, animated: false)
+    }
+
+    private func bindViewModel() {
+        viewModel.onPageChange = { [weak self] index in
+            self?.displayPage(index, animated: true)
+        }
+    }
+
+    private func setupControls() {
         pageControl.currentPageIndicatorTintColor = .trackerBlack
         pageControl.pageIndicatorTintColor = .trackerBlack.withAlphaComponent(0.3)
         pageControl.addTarget(self, action: #selector(selectPage), for: .valueChanged)
 
-        let button = UIButton.primary(title: "Вот это технологии!")
-        button.backgroundColor = .trackerBlack
-        button.setTitleColor(.white, for: .normal)
-        button.addTarget(self, action: #selector(finish), for: .touchUpInside)
+        finishButton.backgroundColor = .trackerBlack
+        finishButton.setTitleColor(.white, for: .normal)
+        finishButton.addTarget(self, action: #selector(finish), for: .touchUpInside)
 
-        for item in [button, pageControl] {
+        for item in [finishButton, pageControl] {
             item.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(item)
         }
+    }
+
+    private func setupConstraints() {
         NSLayoutConstraint.activate([
-            button.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            button.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-            button.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -50),
+            finishButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            finishButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+            finishButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -50),
             pageControl.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            pageControl.bottomAnchor.constraint(equalTo: button.topAnchor, constant: -12)
+            pageControl.bottomAnchor.constraint(equalTo: finishButton.topAnchor, constant: -12)
         ])
     }
 
     @objc private func finish() {
-        onFinish?()
+        viewModel.finish()
     }
 
     @objc private func selectPage() {
-        let index = pageControl.currentPage
-        let direction: NavigationDirection = index == 0 ? .reverse : .forward
-        setViewControllers([pages[index]], direction: direction, animated: true)
+        viewModel.selectPage(pageControl.currentPage)
+    }
+
+    private func displayPage(_ index: Int, animated: Bool) {
+        pageControl.currentPage = index
+        let current = pages.firstIndex { $0 === viewControllers?.first }
+        guard current != index else { return }
+        let direction: NavigationDirection = index < (current ?? 0) ? .reverse : .forward
+        setViewControllers([pages[index]], direction: direction, animated: animated)
     }
 }
 
@@ -60,14 +84,16 @@ extension OnboardingViewController: UIPageViewControllerDataSource, UIPageViewCo
         _ pageViewController: UIPageViewController,
         viewControllerBefore viewController: UIViewController
     ) -> UIViewController? {
-        viewController === pages.last ? pages.first : nil
+        guard let index = pages.firstIndex(where: { $0 === viewController }), index > 0 else { return nil }
+        return pages[index - 1]
     }
 
     func pageViewController(
         _ pageViewController: UIPageViewController,
         viewControllerAfter viewController: UIViewController
     ) -> UIViewController? {
-        viewController === pages.first ? pages.last : nil
+        guard let index = pages.firstIndex(where: { $0 === viewController }), index + 1 < pages.count else { return nil }
+        return pages[index + 1]
     }
 
     func pageViewController(
@@ -76,18 +102,16 @@ extension OnboardingViewController: UIPageViewControllerDataSource, UIPageViewCo
         previousViewControllers: [UIViewController],
         transitionCompleted completed: Bool
     ) {
-        guard completed else { return }
-        pageControl.currentPage = viewControllers?.first === pages.first ? 0 : 1
+        guard completed, let index = pages.firstIndex(where: { $0 === viewControllers?.first }) else { return }
+        viewModel.selectPage(index)
     }
 }
 
-private final class OnboardingPage: UIViewController {
-    private let image: UIImage
-    private let text: String
+private final class OnboardingPageViewController: UIViewController {
+    private let page: OnboardingViewModel.Page
 
-    init(image: UIImage, text: String) {
-        self.image = image
-        self.text = text
+    init(page: OnboardingViewModel.Page) {
+        self.page = page
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -96,12 +120,13 @@ private final class OnboardingPage: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        let image = UIImage(resource: page.background == .blue ? .onboardingBlue : .onboardingPink)
         let background = UIImageView(image: image)
         background.contentMode = .scaleAspectFill
         background.clipsToBounds = true
 
         let label = UILabel()
-        label.text = text
+        label.text = page.text
         label.textColor = .trackerBlack
         label.textAlignment = .center
         label.font = .systemFont(ofSize: 32, weight: .bold)

@@ -14,6 +14,7 @@ final class TrackerDatabase {
     }()
 
     let trackerStore: TrackerStore
+    let categoryStore: TrackerCategoryStore
     let recordStore: TrackerRecordStore
 
     private let container: NSPersistentContainer
@@ -33,7 +34,7 @@ final class TrackerDatabase {
         #endif
         self.container = container
         let context = container.viewContext
-        let categoryStore = TrackerCategoryStore(context: context)
+        categoryStore = TrackerCategoryStore(context: context)
         trackerStore = TrackerStore(context: context, categoryStore: categoryStore)
         recordStore = TrackerRecordStore(context: context)
         container.loadPersistentStores { [weak self] _, error in

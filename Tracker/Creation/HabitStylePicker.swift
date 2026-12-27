@@ -88,7 +88,10 @@ extension HabitStylePicker: UICollectionViewDataSource, UICollectionViewDelegate
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         guard let cell = collectionView.dequeueReusableCell(
             withReuseIdentifier: StyleCell.reuseIdentifier, for: indexPath
-        ) as? StyleCell else { return UICollectionViewCell() }
+        ) as? StyleCell else {
+            assertionFailure("Ожидалась StyleCell. Проверьте регистрацию ячейки выбора оформления.")
+            return UICollectionViewCell()
+        }
 
         if collectionView === emojiCollectionView {
             cell.configure(emoji: Self.emojis[indexPath.item])
