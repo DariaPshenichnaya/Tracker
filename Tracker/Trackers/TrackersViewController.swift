@@ -11,7 +11,7 @@ final class TrackersViewController: UIViewController {
 
     // MARK: - Properties
 
-    let viewModel: TrackersViewModel
+    private let viewModel: TrackersViewModel
 
     // MARK: - UI Elements
 
@@ -27,6 +27,7 @@ final class TrackersViewController: UIViewController {
     init(viewModel: TrackersViewModel = TrackersViewModel()) {
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
+        title = viewModel.title
     }
 
     @available(*, unavailable)
@@ -58,6 +59,8 @@ final class TrackersViewController: UIViewController {
     // MARK: - Setup
 
     private func configureNavigation() {
+        // Заголовок экрана уже отображается над полем поиска.
+        navigationItem.title = ""
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             image: UIImage(resource: .addTracker), style: .plain, target: self, action: #selector(createHabit)
         )
@@ -177,7 +180,10 @@ extension TrackersViewController: UICollectionViewDataSource {
         guard let cell = collectionView.dequeueReusableCell(
             withReuseIdentifier: TrackerCell.reuseIdentifier,
             for: indexPath
-        ) as? TrackerCell else { return UICollectionViewCell() }
+        ) as? TrackerCell else {
+            assertionFailure("Ожидалась TrackerCell. Проверьте регистрацию ячейки трекера.")
+            return UICollectionViewCell()
+        }
 
         let tracker = viewModel.visibleCategories[indexPath.section].trackers[indexPath.item]
         cell.configure(
@@ -201,7 +207,10 @@ extension TrackersViewController: UICollectionViewDataSource {
             ofKind: kind,
             withReuseIdentifier: CategoryHeaderView.reuseIdentifier,
             for: indexPath
-        ) as? CategoryHeaderView else { return UICollectionReusableView() }
+        ) as? CategoryHeaderView else {
+            assertionFailure("Ожидалась CategoryHeaderView. Проверьте регистрацию заголовка категории.")
+            return UICollectionReusableView()
+        }
         header.titleLabel.text = viewModel.visibleCategories[indexPath.section].title
         return header
     }

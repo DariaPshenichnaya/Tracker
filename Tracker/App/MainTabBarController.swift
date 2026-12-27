@@ -41,7 +41,7 @@ final class MainTabBarController: UITabBarController {
             case .trackers:
                 let trackersViewController = TrackersViewController()
                 let trackersNavigationController = UINavigationController(rootViewController: trackersViewController)
-                trackersNavigationController.title = trackersViewController.viewModel.title
+                trackersNavigationController.title = trackersViewController.title
                 tabViewController = trackersNavigationController
                 image = UIImage(resource: .tabTrackers)
             case .statistics(let statisticsViewModel):

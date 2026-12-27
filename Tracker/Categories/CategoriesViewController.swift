@@ -110,13 +110,16 @@ extension CategoriesViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         guard let cell = tableView.dequeueReusableCell(
             withIdentifier: CategoryCell.identifier, for: indexPath
-        ) as? CategoryCell else { return UITableViewCell() }
+        ) as? CategoryCell else {
+            assertionFailure("Ожидалась CategoryCell. Проверьте регистрацию ячейки категории.")
+            return UITableViewCell()
+        }
         cell.configure(rows[indexPath.row], first: indexPath.row == 0, last: indexPath.row == rows.count - 1)
         return cell
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        viewModel.select(at: indexPath.row)
+        guard viewModel.select(at: indexPath.row) else { return }
         dismiss(animated: true)
     }
 
@@ -125,6 +128,7 @@ extension CategoriesViewController: UITableViewDataSource, UITableViewDelegate {
         contextMenuConfigurationForRowAt indexPath: IndexPath,
         point: CGPoint
     ) -> UIContextMenuConfiguration? {
+        guard rows.indices.contains(indexPath.row) else { return nil }
         let title = rows[indexPath.row].title
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             let edit = UIAction(title: "Редактировать") { [weak self] _ in

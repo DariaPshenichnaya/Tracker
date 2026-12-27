@@ -78,17 +78,18 @@ final class TrackersViewControllerTests: XCTestCase {
 
     func testSelectingDateUpdatesCurrentDate() throws {
         // Given
-        let sut = TrackersViewController(viewModel: TrackersViewModel(database: TrackerDatabase(inMemory: true)))
+        let viewModel = TrackersViewModel(database: TrackerDatabase(inMemory: true))
+        let sut = TrackersViewController(viewModel: viewModel)
         sut.loadViewIfNeeded()
         let picker = try XCTUnwrap(sut.navigationItem.rightBarButtonItem?.customView as? UIDatePicker)
-        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: sut.viewModel.currentDate))
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: viewModel.currentDate))
 
         // When
         picker.date = tomorrow
         picker.sendActions(for: .valueChanged)
 
         // Then
-        XCTAssertTrue(calendar.isDate(sut.viewModel.currentDate, inSameDayAs: tomorrow))
+        XCTAssertTrue(calendar.isDate(viewModel.currentDate, inSameDayAs: tomorrow))
     }
 
     func testAddingHabitDisplaysItOnScheduledDay() throws {

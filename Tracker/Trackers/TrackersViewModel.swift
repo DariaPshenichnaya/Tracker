@@ -14,7 +14,11 @@ final class TrackersViewModel {
     private let calendar = Calendar.autoupdatingCurrent
     private(set) var currentDate = Date()
     private(set) var searchText = ""
-    var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var trimmedSearchText: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var isSearching: Bool { !trimmedSearchText.isEmpty }
     var emptyMessage: String { isSearching ? "Ничего не найдено" : "Что будем отслеживать?" }
 
     init(database: TrackerDatabase = .shared) {
@@ -59,7 +63,7 @@ final class TrackersViewModel {
 
     func refreshList() {
         guard let day = Weekday(rawValue: calendar.component(.weekday, from: currentDate)) else { return }
-        let search = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let search = trimmedSearchText
         visibleCategories = categories.compactMap { $0.filtered(for: day, search: search) }
         onListChange?()
     }

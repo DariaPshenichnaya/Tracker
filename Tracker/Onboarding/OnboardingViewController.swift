@@ -4,6 +4,7 @@ final class OnboardingViewController: UIPageViewController {
     private let viewModel: OnboardingViewModel
     private let pages: [OnboardingPageViewController]
     private let pageControl = UIPageControl()
+    private let finishButton = UIButton.primary(title: "Вот это технологии!")
 
     init(viewModel: OnboardingViewModel) {
         self.viewModel = viewModel
@@ -16,32 +17,48 @@ final class OnboardingViewController: UIPageViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+
+        setupPages()
+        bindViewModel()
+        setupControls()
+        setupConstraints()
+    }
+
+    private func setupPages() {
         dataSource = self
         delegate = self
+        pageControl.numberOfPages = pages.count
+        displayPage(viewModel.currentPage, animated: false)
+    }
+
+    private func bindViewModel() {
         viewModel.onPageChange = { [weak self] index in
             self?.displayPage(index, animated: true)
         }
-        pageControl.numberOfPages = pages.count
-        displayPage(viewModel.currentPage, animated: false)
+    }
+
+    private func setupControls() {
         pageControl.currentPageIndicatorTintColor = .trackerBlack
         pageControl.pageIndicatorTintColor = .trackerBlack.withAlphaComponent(0.3)
         pageControl.addTarget(self, action: #selector(selectPage), for: .valueChanged)
 
-        let button = UIButton.primary(title: "Вот это технологии!")
-        button.backgroundColor = .trackerBlack
-        button.setTitleColor(.white, for: .normal)
-        button.addTarget(self, action: #selector(finish), for: .touchUpInside)
+        finishButton.backgroundColor = .trackerBlack
+        finishButton.setTitleColor(.white, for: .normal)
+        finishButton.addTarget(self, action: #selector(finish), for: .touchUpInside)
 
-        for item in [button, pageControl] {
+        for item in [finishButton, pageControl] {
             item.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(item)
         }
+    }
+
+    private func setupConstraints() {
         NSLayoutConstraint.activate([
-            button.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            button.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-            button.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -50),
+            finishButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            finishButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+            finishButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -50),
             pageControl.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            pageControl.bottomAnchor.constraint(equalTo: button.topAnchor, constant: -12)
+            pageControl.bottomAnchor.constraint(equalTo: finishButton.topAnchor, constant: -12)
         ])
     }
 

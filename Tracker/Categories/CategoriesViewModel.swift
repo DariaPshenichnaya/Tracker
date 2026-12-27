@@ -1,6 +1,8 @@
 import Foundation
 
 final class CategoriesViewModel {
+    private static let maxTitleLength = 38
+
     struct Row {
         let title: String
         let isSelected: Bool
@@ -24,14 +26,19 @@ final class CategoriesViewModel {
         publishRows()
     }
 
-    func select(at index: Int) {
+    @discardableResult
+    func select(at index: Int) -> Bool {
+        guard titles.indices.contains(index) else { return false }
         selectedTitle = titles[index]
         publishRows()
+        return true
     }
 
     func canSave(_ input: String, replacing oldTitle: String?) -> Bool {
         let title = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !title.isEmpty && input.count <= 38 && (title == oldTitle || !titles.contains(title))
+        return !title.isEmpty
+            && input.count <= Self.maxTitleLength
+            && (title == oldTitle || !titles.contains(title))
     }
 
     func save(_ input: String, replacing oldTitle: String?) throws {
