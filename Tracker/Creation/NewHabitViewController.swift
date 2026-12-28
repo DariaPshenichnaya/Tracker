@@ -237,7 +237,7 @@ final class NewHabitViewController: UIViewController {
         button.titleLabel?.font = .systemFont(ofSize: Constants.fontSize)
         button.contentHorizontalAlignment = .leading
 
-        let chevronImageView = UIImageView(image: UIImage(systemName: "chevron.right"))
+        let chevronImageView = UIImageView(image: SystemImage.chevronRight)
         chevronImageView.tintColor = .trackerGray
         chevronImageView.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(chevronImageView)

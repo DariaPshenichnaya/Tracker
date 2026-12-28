@@ -1,5 +1,12 @@
 import UIKit
 
+enum SystemImage {
+    static let pin = UIImage(systemName: "pin.fill")
+    static let checkmark = UIImage(systemName: "checkmark")
+    static let plus = UIImage(systemName: "plus")
+    static let chevronRight = UIImage(systemName: "chevron.right")
+}
+
 extension UIColor {
     convenience init(rgb: Int32) {
         self.init(

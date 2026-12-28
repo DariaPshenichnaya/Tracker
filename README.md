@@ -24,7 +24,7 @@ Xcode загружает [AppMetricaCore](https://github.com/appmetrica/appmetri
 
 События `open` и `close` содержат название экрана `Main`. Для `click` дополнительно передаётся `item` со значением `add_track`, `track`, `filter`, `edit` или `delete`. Текст поискового запроса и названия привычек в события не входят.
 
-[Скриншот-тесты](TrackerTests/Views/TrackersSnapshotTests.swift) сравнивают пустой и заполненный экраны в обеих темах. Эталоны записаны на симуляторе iPhone 17 с iOS 26.5, язык тестов — русский, регион — Россия. Для проверки английских строк можно отдельно запустить `TrackerCellTests` с параметрами `-testLanguage en -testRegion US`.
+[Скриншот-тесты](TrackerTests/Views/TrackersViewControllerSnapshotTests.swift) сравнивают пустой и заполненный экраны в обеих темах. Эталоны записаны на симуляторе iPhone 17 с iOS 26.5, язык тестов — русский, регион — Россия. Для проверки английских строк можно отдельно запустить `TrackerCellTests` с параметрами `-testLanguage en -testRegion US`.
 
 ## Спринт 16
 

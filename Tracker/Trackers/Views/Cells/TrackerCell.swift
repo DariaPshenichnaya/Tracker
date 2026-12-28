@@ -23,7 +23,7 @@ final class TrackerCell: UICollectionViewCell {
         return view
     }()
 
-    private let pinImageView = UIImageView(image: UIImage(systemName: "pin.fill"))
+    private let pinImageView = UIImageView(image: SystemImage.pin)
 
     private let emojiLabel: UILabel = {
         let label = UILabel()
@@ -99,7 +99,7 @@ final class TrackerCell: UICollectionViewCell {
         completionBackgroundView.backgroundColor = tracker.color.withAlphaComponent(isCompleted ? 0.3 : 1)
         completionBackgroundView.alpha = canComplete ? 1 : 0.5
         completionButton.isEnabled = canComplete
-        completionButton.setImage(UIImage(systemName: isCompleted ? "checkmark" : "plus"), for: .normal)
+        completionButton.setImage(isCompleted ? SystemImage.checkmark : SystemImage.plus, for: .normal)
         completionButton.accessibilityLabel = isCompleted ? String(localized: "trackers.undo") : String(localized: "trackers.complete")
         completionButton.accessibilityValue = tracker.name
     }

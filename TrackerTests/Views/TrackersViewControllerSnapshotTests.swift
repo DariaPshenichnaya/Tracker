@@ -3,7 +3,7 @@ import XCTest
 @testable import Tracker
 
 @MainActor
-final class TrackersSnapshotTests: XCTestCase {
+final class TrackersViewControllerSnapshotTests: XCTestCase {
     func testEmptyList() throws {
         try checkScreen(populated: false)
     }
