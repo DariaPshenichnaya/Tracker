@@ -19,7 +19,13 @@ final class TrackersViewModel {
     }
 
     var isSearching: Bool { !trimmedSearchText.isEmpty }
-    var emptyMessage: String { isSearching ? "Ничего не найдено" : "Что будем отслеживать?" }
+    private(set) var filter: TrackerFilter = .all
+    private(set) var hasScheduledTrackers = false
+    var isFilterActive: Bool { filter == .completed || filter == .incomplete }
+    var showsNoResults: Bool { isSearching || (isFilterActive && hasScheduledTrackers) }
+    var emptyMessage: String {
+        showsNoResults ? String(localized: "trackers.noResults") : String(localized: "trackers.empty")
+    }
 
     init(database: TrackerDatabase = .shared) {
         self.database = database
@@ -43,6 +49,37 @@ final class TrackersViewModel {
         }
     }
 
+    func makeEditHabitViewModel(for tracker: Tracker) -> NewHabitViewModel? {
+        guard let category = categories.first(where: { $0.trackers.contains { $0.id == tracker.id } }) else {
+            return nil
+        }
+        let store = database.trackerStore
+        return NewHabitViewModel(
+            categoryStore: database.categoryStore,
+            tracker: tracker,
+            categoryTitle: category.title,
+            completionCount: completionCount(for: tracker.id)
+        ) { updatedTracker, title in
+            try store.update(updatedTracker, categoryTitle: title)
+        }
+    }
+
+    func deleteTracker(id: UUID) {
+        do {
+            try database.trackerStore.delete(id: id)
+        } catch {
+            onError?(String(localized: "error.delete"))
+        }
+    }
+
+    func togglePin(id: UUID) {
+        do {
+            try database.trackerStore.togglePin(id: id)
+        } catch {
+            onError?(String(localized: "error.pin"))
+        }
+    }
+
     func addHabit(_ tracker: Tracker, categoryTitle: String) throws {
         try database.trackerStore.add(tracker, categoryTitle: categoryTitle)
         if !searchText.isEmpty { search("") }
@@ -61,10 +98,38 @@ final class TrackersViewModel {
         refreshList()
     }
 
+    func applyFilter(_ choice: TrackerFilter) {
+        filter = choice == .today ? .all : choice
+        if choice == .today {
+            selectDate(Date())
+        } else {
+            refreshList()
+        }
+    }
+
     func refreshList() {
         guard let day = Weekday(rawValue: calendar.component(.weekday, from: currentDate)) else { return }
         let search = trimmedSearchText
-        visibleCategories = categories.compactMap { $0.filtered(for: day, search: search) }
+        hasScheduledTrackers = categories.contains { $0.trackers.contains { $0.schedule.contains(day) } }
+        var pinned: [Tracker] = []
+        visibleCategories = categories.compactMap { category in
+            guard let matches = category.filtered(for: day, search: search) else { return nil }
+            let regular = matches.trackers.filter { tracker in
+                let completed = completedTrackerIDs.contains(tracker.id)
+                if filter == .completed && !completed { return false }
+                if filter == .incomplete && completed { return false }
+                if tracker.isPinned {
+                    pinned.append(tracker)
+                    return false
+                }
+                return true
+            }
+            return regular.isEmpty ? nil : TrackerCategory(title: category.title, trackers: regular)
+        }
+        if !pinned.isEmpty {
+            let section = TrackerCategory(title: String(localized: "trackers.pinned"), trackers: pinned)
+            visibleCategories.insert(section, at: 0)
+        }
         onListChange?()
     }
 
@@ -87,7 +152,7 @@ final class TrackersViewModel {
         do {
             try database.recordStore.toggle(TrackerRecord(trackerID: id, date: currentDate))
         } catch {
-            onError?("Не удалось изменить отметку")
+            onError?(String(localized: "error.toggle"))
         }
     }
 

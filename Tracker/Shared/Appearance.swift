@@ -1,5 +1,12 @@
 import UIKit
 
+enum SystemImage {
+    static let pin = UIImage(systemName: "pin.fill")
+    static let checkmark = UIImage(systemName: "checkmark")
+    static let plus = UIImage(systemName: "plus")
+    static let chevronRight = UIImage(systemName: "chevron.right")
+}
+
 extension UIColor {
     convenience init(rgb: Int32) {
         self.init(
@@ -32,8 +39,8 @@ extension UIColor {
 
 extension UIViewController {
     func showStorageError(_ title: String) {
-        let alert = UIAlertController(title: title, message: "Попробуйте ещё раз.", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        let alert = UIAlertController(title: title, message: String(localized: "error.retry"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "error.ok"), style: .default))
         present(alert, animated: true)
     }
 }

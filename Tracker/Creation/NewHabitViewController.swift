@@ -137,6 +137,18 @@ final class NewHabitViewController: UIViewController {
         }
 
         scrollView.addSubview(contentStackView)
+        if let tracker = viewModel.originalTracker {
+            titleLabel.text = "Редактирование привычки"
+            createButton.setTitle("Сохранить", for: .normal)
+            nameTextField.text = tracker.name
+            stylePicker.selectStyle(of: tracker)
+            let completionCountLabel = UILabel()
+            completionCountLabel.text = TrackerCell.dayCountText(viewModel.completionCount)
+            completionCountLabel.textColor = .trackerText
+            completionCountLabel.textAlignment = .center
+            completionCountLabel.font = .systemFont(ofSize: 32, weight: .bold)
+            contentStackView.addArrangedSubview(completionCountLabel)
+        }
         contentStackView.addArrangedSubview(nameTextField)
         contentStackView.addArrangedSubview(errorLabel)
         let settings = makeSettingsStackView()
@@ -225,7 +237,7 @@ final class NewHabitViewController: UIViewController {
         button.titleLabel?.font = .systemFont(ofSize: Constants.fontSize)
         button.contentHorizontalAlignment = .leading
 
-        let chevronImageView = UIImageView(image: UIImage(systemName: "chevron.right"))
+        let chevronImageView = UIImageView(image: SystemImage.chevronRight)
         chevronImageView.tintColor = .trackerGray
         chevronImageView.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(chevronImageView)

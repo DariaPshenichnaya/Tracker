@@ -69,7 +69,7 @@ final class TrackersViewControllerTests: XCTestCase {
         sut.loadViewIfNeeded()
 
         // When
-        let picker = try XCTUnwrap(sut.navigationItem.rightBarButtonItem?.customView as? UIDatePicker)
+        let picker = try XCTUnwrap(sut.view.subviews.compactMap { $0 as? UIDatePicker }.first)
 
         // Then
         XCTAssertEqual(picker.preferredDatePickerStyle, .compact)
@@ -81,7 +81,7 @@ final class TrackersViewControllerTests: XCTestCase {
         let viewModel = TrackersViewModel(database: TrackerDatabase(inMemory: true))
         let sut = TrackersViewController(viewModel: viewModel)
         sut.loadViewIfNeeded()
-        let picker = try XCTUnwrap(sut.navigationItem.rightBarButtonItem?.customView as? UIDatePicker)
+        let picker = try XCTUnwrap(sut.view.subviews.compactMap { $0 as? UIDatePicker }.first)
         let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: viewModel.currentDate))
 
         // When

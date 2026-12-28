@@ -17,7 +17,8 @@ final class CategoriesViewModel {
         didSet { onSelectionChange?(selectedTitle) }
     }
 
-    init(store: TrackerCategoryStore) {
+    init(store: TrackerCategoryStore, selectedTitle: String? = nil) {
+        self.selectedTitle = selectedTitle
         self.store = store
     }
 

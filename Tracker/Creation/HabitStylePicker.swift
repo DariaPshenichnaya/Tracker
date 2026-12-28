@@ -34,6 +34,15 @@ final class HabitStylePicker: UIStackView {
         colorCollectionView.indexPathsForSelectedItems?.first.map { UIColor(rgb: Self.colors[$0.item].rgb) }
     }
 
+    func selectStyle(of tracker: Tracker) {
+        if let index = Self.emojis.firstIndex(of: tracker.emoji) {
+            emojiCollectionView.selectItem(at: IndexPath(item: index, section: 0), animated: false, scrollPosition: [])
+        }
+        if let index = Self.colors.firstIndex(where: { $0.rgb == tracker.color.rgb }) {
+            colorCollectionView.selectItem(at: IndexPath(item: index, section: 0), animated: false, scrollPosition: [])
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         axis = .vertical
